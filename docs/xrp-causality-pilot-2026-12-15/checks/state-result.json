@@ -1,0 +1,77 @@
+{
+  "sourceSha256": "52d96ca11ab619eff3d8e43a00dd3b7be70ccb0a02283720bc4f716170d114d1",
+  "sourceBytes": 387224,
+  "schemaVersion": 1,
+  "rootFields": [
+    "outbox",
+    "results",
+    "seen",
+    "version"
+  ],
+  "counts": {
+    "seen": 231,
+    "outbox": 129,
+    "results": 231,
+    "stage3": 184
+  },
+  "resultTimeframes": {
+    "120": 21,
+    "15": 150,
+    "240": 26,
+    "60": 34
+  },
+  "resultObservationRangeUTC": [
+    "2026-12-14T17:46:42.536000+00:00",
+    "2026-12-15T10:45:18.541000+00:00"
+  ],
+  "resultKeysUnique": true,
+  "allResultKeysPresentInSeen": true,
+  "fixed": {
+    "symbol": "XRPUSDT",
+    "timeframe": "120",
+    "side": "SHORT",
+    "stage": 3,
+    "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+    "anchors": [
+      {
+        "time": 1797134400000,
+        "price": 0.7951,
+        "kind": 1
+      },
+      {
+        "time": 1797177600000,
+        "price": 0.7783,
+        "kind": -1
+      },
+      {
+        "time": 1797213600000,
+        "price": 0.7933,
+        "kind": 1
+      }
+    ],
+    "detectedAt": 1797235200000,
+    "observedAt": 1797270402536,
+    "lastSeenAt": 1797270402536,
+    "candleCloseAt": 1797264000000,
+    "active": false,
+    "fibRatio": 0,
+    "fibPrice": 0.7951,
+    "distancePct": 0.22638661803547022,
+    "fibAnchors": {
+      "startTime": 1797112800000,
+      "endTime": 1797134400000
+    }
+  },
+  "fixedStage3Rank": 1,
+  "tiedEarliestStage3Count": 1,
+  "absentProvenance": [
+    "config",
+    "installed source identity",
+    "Node version",
+    "tick size",
+    "clock offset/RTT",
+    "OHLC arrays/coverage",
+    "original pilot trace"
+  ],
+  "scope": "Snapshot results-only identity verification; not market replay, not source authenticity or settings proof; no outbox text exported."
+}

@@ -1,0 +1,16 @@
+{
+  "scope": "superseding docs-only snapshot; no production logic or raw state",
+  "supersedesUnexecutedRequest": "req_t1w8zn1dadpgmjax18t0",
+  "files": {
+    "HANDOFF-RU.md": "eaaafd3b62435c54db84c07c903a9b243ab0d45bd137f034c6c4f522c35683b4",
+    "README.md": "01943c238d690689a3231742d6f2f978970a73f317c32312129cbe20b20ed111",
+    "STATE-SUPPLEMENT-RU.md": "1d352e71995d07f32d9316abd7ac7629cdc114a39782241ab0a302dabb593178",
+    "checks/audit-state.py": "af08596d521c126239fcc67d050aa21e4dbee1f63a7516b347c194ff600137c0",
+    "checks/boundary-audit.mjs": "215230f064d995894e5f654ff73c97ac5fc26413f1a9dc6f2710ec063e520bf0",
+    "checks/boundary-result.json": "1e34f6b06517bc637ea13bba8c8899e0d533a5d569f178eb7f4c05daa690862e",
+    "checks/execution-manifest.json": "284189b619f7179b56bbbe7c6b525a9152d58d861aaa2400e3b3aa0a81638580",
+    "checks/existing-structure-tests.tap": "f64d9f2fd5bedc0f5307d2708ff34d6b9ed12d2cea6b38f16c60e760165504a9",
+    "checks/reproduce.py": "d902b984e92200974ee3aaa6fa56c43b32909d2a4e17430a09e82124d5476ff9",
+    "checks/state-result.json": "5197a9c95715cfe164954a18cb0cb436383105fb424ddf17d041ccf8d3694e6a"
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "source": "/tasklet/chats/chat_hap67j7qdbg26bhra7kt/attachments/state.json",
+  "version": 1,
+  "root": {
+    "version": {
+      "type": "int",
+      "length": null
+    },
+    "seen": {
+      "type": "list",
+      "length": 240
+    },
+    "outbox": {
+      "type": "list",
+      "length": 138
+    },
+    "results": {
+      "type": "list",
+      "length": 240
+    }
+  },
+  "schema": {
+    "results": {
+      "active": {
+        "present": 240,
+        "types": {
+          "bool": 240
+        }
+      },
+      "anchors": {
+        "present": 240,
+        "types": {
+          "list": 240
+        }
+      },
+      "candleCloseAt": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "detectedAt": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "distancePct": {
+        "present": 240,
+        "types": {
+          "float": 157,
+          "int": 83
+        }
+      },
+      "fibAnchors": {
+        "present": 240,
+        "types": {
+          "dict": 240
+        }
+      },
+      "fibLevels": {
+        "present": 240,
+        "types": {
+          "list": 240
+        }
+      },
+      "fibPrice": {
+        "present": 240,
+        "types": {
+          "float": 236,
+          "int": 4
+        }
+      },
+      "fibRatio": {
+        "present": 240,
+        "types": {
+          "float": 125,
+          "int": 115
+        }
+      },
+      "invalidPrice": {
+        "present": 240,
+        "types": {
+          "float": 237,
+          "int": 3
+        }
+      },
+      "key": {
+        "present": 240,
+        "types": {
+          "str": 240
+        }
+      },
+      "lastSeenAt": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "observedAt": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "pivotPrice": {
+        "present": 240,
+        "types": {
+          "float": 235,
+          "int": 5
+        }
+      },
+      "pivotTime": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "side": {
+        "present": 240,
+        "types": {
+          "str": 240
+        }
+      },
+      "stage": {
+        "present": 240,
+        "types": {
+          "int": 240
+        }
+      },
+      "structureId": {
+        "present": 240,
+        "types": {
+          "str": 240
+        }
+      },
+      "symbol": {
+        "present": 240,
+        "types": {
+          "str": 240
+        }
+      },
+      "timeframe": {
+        "present": 240,
+        "types": {
+          "str": 240
+        }
+      }
+    },
+    "outbox": {
+      "attempts": {
+        "present": 138,
+        "types": {
+          "int": 138
+        }
+      },
+      "createdAt": {
+        "present": 138,
+        "types": {
+          "int": 138
+        }
+      },
+      "key": {
+        "present": 138,
+        "types": {
+          "str": 138
+        }
+      },
+      "nextTry": {
+        "present": 138,
+        "types": {
+          "int": 138
+        }
+      },
+      "sentAt": {
+        "present": 136,
+        "types": {
+          "int": 136
+        }
+      },
+      "state": {
+        "present": 138,
+        "types": {
+          "str": 138
+        }
+      },
+      "text": {
+        "present": 138,
+        "types": {
+          "str": 138
+        }
+      }
+    }
+  },
+  "key_counts": {
+    "results_unique": 240,
+    "outbox_unique": 138,
+    "seen_unique": 240,
+    "results_and_outbox": 138,
+    "results_and_seen": 240,
+    "outbox_and_seen": 138,
+    "outbox_not_results": 0,
+    "results_not_outbox": 102,
+    "outbox_not_seen": 0,
+    "seen_not_results": 0
+  },
+  "results": {
+    "side": {
+      "SHORT": 148,
+      "LONG": 92
+    },
+    "stage": {
+      "3": 192,
+      "5": 48
+    },
+    "timeframe": {
+      "15": 155,
+      "60": 38,
+      "120": 21,
+      "240": 26
+    },
+    "active": {
+      "True": 40,
+      "False": 200
+    },
+    "fibRatio": {
+      "0.618": 17,
+      "0.382": 55,
+      "0": 76,
+      "0.5": 27,
+      "0.786": 26,
+      "1": 39
+    },
+    "symbols_count": 94,
+    "symbols_top15": {
+      "TSLAUSDT": 8,
+      "DOGEUSDT": 7,
+      "SPCXUSDT": 7,
+      "AAVEUSDT": 6,
+      "GOOGLUSDT": 6,
+      "CLUSDT": 6,
+      "QQQUSDT": 6,
+      "TRXUSDT": 5,
+      "MUUSDT": 5,
+      "HYPEUSDT": 5,
+      "SKHYUSDT": 5,
+      "SPYUSDT": 4,
+      "XAGUSDT": 4,
+      "ZROUSDT": 4,
+      "BZUSDT": 4
+    },
+    "timeframe_side_stage": {
+      "15|SHORT|3": 69,
+      "15|LONG|3": 54,
+      "15|LONG|5": 10,
+      "60|SHORT|3": 23,
+      "15|SHORT|5": 22,
+      "60|SHORT|5": 4,
+      "120|LONG|5": 2,
+      "60|LONG|5": 5,
+      "120|LONG|3": 9,
+      "60|LONG|3": 6,
+      "240|SHORT|3": 18,
+      "120|SHORT|3": 10,
+      "240|LONG|3": 3,
+      "240|LONG|5": 3,
+      "240|SHORT|5": 2
+    },
+    "active_by_stage": {
+      "3|True": 34,
+      "5|True": 6,
+      "3|False": 158,
+      "5|False": 42
+    },
+    "anchor_lengths": {
+      "3": 192,
+      "5": 48
+    },
+    "fib_level_lengths": {
+      "6": 240
+    },
+    "structure_ids_unique": 223,
+    "symbol_timeframe_structure_unique": 240,
+    "symbol_timeframe_side_pivot_unique": 220,
+    "distancePct": {
+      "n": 240,
+      "min": 0,
+      "median": 0.025067956733778873,
+      "max": 0.2593231026618083
+    },
+    "without_outbox_observed_range": {
+      "min": "2026-12-14T17:46:42.536000+00:00",
+      "max": "2026-12-15T07:45:26.687000+00:00"
+    },
+    "without_outbox_before_first_created": 98,
+    "repeated_pivot_groups": 18,
+    "repeated_pivot_group_sizes": {
+      "2": 16,
+      "3": 2
+    },
+    "repeated_pivot_stage_combinations": {
+      "3,5": 14,
+      "5,5": 2,
+      "5,5,5": 1,
+      "3,5,5": 1
+    }
+  },
+  "outbox": {
+    "state": {
+      "sent": 136,
+      "uncertain": 2
+    },
+    "attempts": {
+      "1": 138
+    },
+    "text_unique": 138,
+    "text_line_counts": {
+      "6": 138
+    },
+    "text_stage_descriptions": {
+      "Ранняя гипотеза 2? (стадия 3), НЕ подтверждённый вход": 107,
+      "Ранняя гипотеза 2? (стадия 5), НЕ подтверждённый вход": 31
+    },
+    "text_headers_timeframes": {
+      "15m": 108,
+      "240m": 8,
+      "120m": 6,
+      "60m": 16
+    },
+    "sent_with_sentAt": 136,
+    "uncertain_without_sentAt": 2,
+    "all_nextTry_equal_createdAt": true,
+    "matched_stage": {
+      "3": 107,
+      "5": 31
+    }
+  },
+  "time_ranges": {
+    "results.pivotTime": {
+      "min": "2026-12-07T00:00:00+00:00",
+      "max": "2026-12-15T10:15:00+00:00"
+    },
+    "results.detectedAt": {
+      "min": "2026-12-11T20:00:00+00:00",
+      "max": "2026-12-15T11:00:00+00:00"
+    },
+    "results.observedAt": {
+      "min": "2026-12-14T17:46:42.536000+00:00",
+      "max": "2026-12-15T11:15:20.597000+00:00"
+    },
+    "results.lastSeenAt": {
+      "min": "2026-12-14T17:46:42.536000+00:00",
+      "max": "2026-12-15T11:30:21.850000+00:00"
+    },
+    "results.candleCloseAt": {
+      "min": "2026-12-14T16:00:00+00:00",
+      "max": "2026-12-15T11:30:00+00:00"
+    },
+    "outbox.createdAt": {
+      "min": "2026-12-14T22:45:09.257000+00:00",
+      "max": "2026-12-15T11:15:20.597000+00:00"
+    },
+    "outbox.nextTry": {
+      "min": "2026-12-14T22:45:09.257000+00:00",
+      "max": "2026-12-15T11:15:20.597000+00:00"
+    },
+    "outbox.sentAt": {
+      "min": "2026-12-14T22:45:18.834000+00:00",
+      "max": "2026-12-15T11:15:28.103000+00:00"
+    }
+  },
+  "time_deltas_seconds": {
+    "results_observed_minus_detected": {
+      "n": 240,
+      "min": 903.59,
+      "median": 2715.5465,
+      "max": 251288.728
+    },
+    "results_observed_minus_pivot": {
+      "n": 240,
+      "min": 3603.819,
+      "median": 10338.185,
+      "max": 668951.787
+    },
+    "outbox_sent_minus_created": {
+      "n": 136,
+      "min": 0.484,
+      "median": 14.5185,
+      "max": 89.724
+    },
+    "matched_created_minus_observed": {
+      "n": 138,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "matched_created_minus_detected": {
+      "n": 138,
+      "min": 903.59,
+      "median": 928.2805,
+      "max": 115283.314
+    }
+  },
+  "checks": {
+    "keys_valid_json_arrays": true,
+    "result_key_matches_fields": true,
+    "detected_before_observed_count": 240,
+    "detected_on_timeframe_grid_count": 240,
+    "lastSeen_before_observed_count": 0,
+    "pivot_after_observed_count": 0,
+    "sent_before_created_count": 0,
+    "text_detected_timestamp_parsed": 138,
+    "text_detected_equals_createdAt": 138,
+    "text_detected_equals_result_detectedAt": 0
+  }
+}
