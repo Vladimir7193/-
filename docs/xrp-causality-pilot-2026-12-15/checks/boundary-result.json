@@ -1,0 +1,20 @@
+{
+  "kind": "synthetic-characterization-NOT-XRP-replay",
+  "current": {
+    "highTime": 1648800000,
+    "highCloseAt": 1728000000,
+    "atrThrough": 1728000000,
+    "preTouchCutoff": 1728000000,
+    "A": 5.849505132394447,
+    "reason": "OUTSIDE_PRETOUCH_ZONE"
+  },
+  "referenceEligibilityOnly": {
+    "barCount": 239,
+    "lastCloseAt": 1720800000,
+    "highTime": 1296000000,
+    "lowTime": 1512000000,
+    "A": 6.145620911809405
+  },
+  "assertions": "PASS",
+  "logicModified": false
+}

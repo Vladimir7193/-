@@ -1,0 +1,15 @@
+✔ frozen Fib/ATR uses exactly pre-p2 prefix and known 10th-right availability (10.345293ms)
+✔ warmup exact 199 rejects, 200 accepted for context construction (1.621875ms)
+✔ unconfirmed stage3 and stage5 never produce eligible context (0.588172ms)
+✔ missing pre-touch Fib cannot be revived by future extremum (1.186025ms)
+✔ endpoints excluded from nearest zone even when p2 equals endpoint (2.019612ms)
+✔ timeline rejects gaps and non-UTC alignment before calculation (0.736628ms)
+✔ Fib mathematical midpoint ties choose smaller ratio, real displacement does not tie (1.638185ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.226727
