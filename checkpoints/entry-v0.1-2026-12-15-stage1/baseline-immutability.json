@@ -1,0 +1,13 @@
+{
+  "pinned_commit": "11045be248815c392f012fb96b9d565ee9f35e44",
+  "original_files_verified_unchanged": 34,
+  "added_test_files": [
+    {
+      "path": "Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs",
+      "size": 9617,
+      "sha256": "aab644b377840940a2064993b5ea828fe6717e8ad7429984208657f7f5aedeaf"
+    }
+  ],
+  "package_lock_unchanged": true,
+  "logic_files_changed": []
+}

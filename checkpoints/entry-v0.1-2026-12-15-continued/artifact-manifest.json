@@ -1,0 +1,32 @@
+[
+  {
+    "path": "CONTINUE-NEXT-SESSION-RU.md",
+    "size": 2012,
+    "sha256": "d8c1cf0759b3a8a0268f14c550094b046bac6e7ff3202b6dc3032a26f39497b9"
+  },
+  {
+    "path": "REPORT-RU.md",
+    "size": 8355,
+    "sha256": "5a1fb705e755c17e73cc9596aab2aa4733c7060f1efdb3bfd377d353f295de84"
+  },
+  {
+    "path": "npm-ci.log",
+    "size": 27,
+    "sha256": "e471e166435c50604f42e66138f75478294914a199370136570b8532726603f7"
+  },
+  {
+    "path": "offline-tests.log",
+    "size": 9681,
+    "sha256": "a4bacdccd225dc8ba20bd83f9656369f08fab6ba2b404c792d62b5347259deca"
+  },
+  {
+    "path": "scanner-v0.1-offline-continued.zip",
+    "size": 102381,
+    "sha256": "34954b3041505d7972cf3b37d1a08ca5dcd7aa6d8309ced5ff4cdd65f28d355b"
+  },
+  {
+    "path": "source-manifest.json",
+    "size": 5534,
+    "sha256": "5382cb8e20c4af29eabc2fbb0861a05bac76429a010154caabb462b209e5f212"
+  }
+]
