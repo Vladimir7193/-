@@ -1,0 +1,63 @@
+{
+  "sent": 136,
+  "aggregate": {
+    "sent": 136,
+    "pivot_in_range": 136,
+    "sent_at_or_before_last_close": 127,
+    "anchors_in_range": 136,
+    "fibanchors_in_range": 136,
+    "complete_1_bars_after_next_open": 121,
+    "complete_4_bars_after_next_open": 102,
+    "complete_8_bars_after_next_open": 89,
+    "state_candleCloseAt_bar_in_range": 127
+  },
+  "by_tf": {
+    "15": {
+      "sent": 107,
+      "pivot_in_range": 107,
+      "sent_at_or_before_last_close": 104,
+      "anchors_in_range": 107,
+      "fibanchors_in_range": 107,
+      "complete_1_bars_after_next_open": 102,
+      "complete_4_bars_after_next_open": 97,
+      "complete_8_bars_after_next_open": 87,
+      "state_candleCloseAt_bar_in_range": 98
+    },
+    "240": {
+      "sent": 7,
+      "pivot_in_range": 7,
+      "sent_at_or_before_last_close": 7,
+      "anchors_in_range": 7,
+      "fibanchors_in_range": 7,
+      "complete_1_bars_after_next_open": 6,
+      "complete_4_bars_after_next_open": 0,
+      "complete_8_bars_after_next_open": 0,
+      "state_candleCloseAt_bar_in_range": 7
+    },
+    "120": {
+      "sent": 6,
+      "pivot_in_range": 6,
+      "sent_at_or_before_last_close": 4,
+      "anchors_in_range": 6,
+      "fibanchors_in_range": 6,
+      "complete_1_bars_after_next_open": 3,
+      "complete_4_bars_after_next_open": 1,
+      "complete_8_bars_after_next_open": 0,
+      "state_candleCloseAt_bar_in_range": 6
+    },
+    "60": {
+      "sent": 16,
+      "pivot_in_range": 16,
+      "sent_at_or_before_last_close": 12,
+      "anchors_in_range": 16,
+      "fibanchors_in_range": 16,
+      "complete_1_bars_after_next_open": 10,
+      "complete_4_bars_after_next_open": 4,
+      "complete_8_bars_after_next_open": 2,
+      "state_candleCloseAt_bar_in_range": 16
+    }
+  },
+  "missing_streams": [],
+  "method": "Range checks only. Future horizon starts at first TF boundary >= sentAt and requires complete bars through cache last open + TF. No OHLC price/return computation.",
+  "caution": "candleCloseAt is a field in the current state snapshot, not verified initial decision time; range test only. All 136 symbol/TF streams exist. History coverage does not guarantee sufficient causal warmup."
+}
