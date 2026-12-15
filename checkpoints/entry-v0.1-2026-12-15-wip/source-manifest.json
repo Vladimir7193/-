@@ -1,0 +1,162 @@
+[
+  {
+    "path": "Bybit-2q-Fib-Scanner/.env.example",
+    "size": 350,
+    "sha256": "5db3bdc182a1d67ffcb2463faeed17ef5d3a7cc156e685a8370d0aaa3451badd"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/.gitignore",
+    "size": 26,
+    "sha256": "e3e1f38fc29a08f8095eecfa53e2ab766e3d82300372edd1832a7d911a19c797"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/ALGORITHM.md",
+    "size": 7607,
+    "sha256": "8efad1b1cdd32bf47f50ad35cb51ff67b7144859a58058c1e89969b6f414c66c"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/README.md",
+    "size": 19301,
+    "sha256": "45eefacfccc26ae30080dac1bc281be51450692d872ef8aa9d1159bcdcbf15f9"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/TEST-REPORT.txt",
+    "size": 2218,
+    "sha256": "d3df582d6d0978df56010c63947c00690fa89dd189ca1ce38e4e0a6a69990199"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/engine.mjs",
+    "size": 9179,
+    "sha256": "9473c2cca6dad1022f6e4e2fde71737559b27bf4e7ef891301f781666446b2cf"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/engine.test.mjs",
+    "size": 4672,
+    "sha256": "9a541496e17b291c2745e578a3df587414df50e6d4c7b6366b568cd8e5f73276"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-lifecycle.mjs",
+    "size": 6892,
+    "sha256": "8940925cd367c73954eb242479f8270f5fbccb61038c202b4a24f3c4943311e0"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-lifecycle.test.mjs",
+    "size": 5826,
+    "sha256": "f695ebf390c114eda4f9d6462cae0dc824b594e2b963e990d76588374a51cd07"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-pricing.mjs",
+    "size": 6017,
+    "sha256": "4efe1911f50979796be9d76274a16cdf0b1e6b6c537927846ac93cd08fe295fd"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-pricing.test.mjs",
+    "size": 4042,
+    "sha256": "2035df370a5bd055b7cd1cd1d72d64fc8279db6d7d3667b8ae3f64c2dafb682e"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-rules.mjs",
+    "size": 9418,
+    "sha256": "203b51ec51ec6cf6c9a7537d2b41327bd3b625cf3be0d64a8791908c1151dfe3"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/entry-rules.test.mjs",
+    "size": 7380,
+    "sha256": "1a79bc714785e30f3762235ae8a0896fcee483f02eaebbd8648cb301bba5e91b"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/launcher.ps1",
+    "size": 8909,
+    "sha256": "17ead040ea8089d5b26249614079e39d239f03e885ebc462628bed1f88eed200"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/package-lock.json",
+    "size": 3580,
+    "sha256": "d65028b7835fc88b33c5077d81b8acdf7f88991573719c3d8f37b92ef8463ffe"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/package.json",
+    "size": 291,
+    "sha256": "b1dcd957d460da80e902845b0c01f0396931a1f6a66af8824e459d011a6d4159"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/paper-replay.mjs",
+    "size": 10480,
+    "sha256": "a4d63cbca24a0ac8a0f190516c7c97214a689bf4bb78ed8dfb6f843f91e9a044"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/paper-replay.test.mjs",
+    "size": 12166,
+    "sha256": "161e074ea6c0703ce57b4200069771b4bb666e564b37d3eb52d3e763680d9863"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/public/app.js",
+    "size": 18380,
+    "sha256": "377bb900cc209d82018233ef1a115689a87370bca688befc3a375c597caaa532"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/public/index.html",
+    "size": 12538,
+    "sha256": "9db4102a25b9fa7c494257f3843ee8526ee70050514ca980be727850e49e359b"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/public/style.css",
+    "size": 12391,
+    "sha256": "01c379337bdcd0c285eef5bf8fe0207a3448116ef14ea5ea5efbd7089e3b835d"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-fixtures/legacy-engine.mjs",
+    "size": 8637,
+    "sha256": "8d19eb07a9c97db03146589e466d55ac91b29ddd98864a138b7207e669691c80"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-profile.mjs",
+    "size": 811,
+    "sha256": "8a479780f01dbbad85e140a37b99abac2476bc6e27a3b40df09203a319279bd0"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-regression.test.mjs",
+    "size": 2799,
+    "sha256": "0655e5e7468a690419a715f4ca93149db3ab3874b82acd03009fb6c8fce6464c"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-report.mjs",
+    "size": 2907,
+    "sha256": "7ae109b5ed74ebb36cdd17a6414aec1e96695b477a5256b585aefa342b4aed40"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-store.mjs",
+    "size": 1398,
+    "sha256": "5eb6c8f9654da6a3b89e601a86d0f0c019a040625569e4a38338ff1f50889562"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-structure.mjs",
+    "size": 4248,
+    "sha256": "410a27c2bf6011d3df438aa7bfad9ab19c2241e0d1a381d07ce167e94a6ca93c"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/research-structure.test.mjs",
+    "size": 3904,
+    "sha256": "9522f26fa2212af23428b31a031ceeab033410c3b7a562370f4b165e7b4ceeb7"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/server.mjs",
+    "size": 29371,
+    "sha256": "f5061d311149f281ce58a21c6c4362472f3cd31fb400f4f786a95f5905c090ca"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/server.test.mjs",
+    "size": 3566,
+    "sha256": "c6ccffdab180690c979696e3336158c8e5e2ec7c7bc3596def8b6b69ef026732"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/start.bat",
+    "size": 443,
+    "sha256": "eece47ced63a75720d88308f61040c39bd9280856ef1ed8590dbe8cac988c0af"
+  },
+  {
+    "path": "Bybit-2q-Fib-Scanner/tools/test-offline.py",
+    "size": 2163,
+    "sha256": "55e007d3c994535f74517e9e85d1407d7b7ffddd533d8bfb2bd285e8411f5c23"
+  }
+]

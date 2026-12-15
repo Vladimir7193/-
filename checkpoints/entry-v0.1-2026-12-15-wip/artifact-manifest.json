@@ -1,0 +1,42 @@
+[
+  {
+    "path": "CONTINUE-NEXT-SESSION-RU.md",
+    "size": 6876,
+    "sha256": "0a8f6e140cc68131889fae71e9a91459ad59d5f0f9249f83919491c56de78f12"
+  },
+  {
+    "path": "ORIGINAL-CONTINUE-NEXT-SESSION-RU.md",
+    "size": 4464,
+    "sha256": "807279f6345c5057bb410dc2597ec80bba9961bc45fb60fd0a2d226b018fb2ac"
+  },
+  {
+    "path": "TEST-RESULTS-RU.md",
+    "size": 2758,
+    "sha256": "a83041f12ec8ef21ceeabb484f2762ef688955a42538863c6d27d13258e12c09"
+  },
+  {
+    "path": "implementation-plan-v0.1-2026-12-15.md",
+    "size": 26907,
+    "sha256": "511b65289446e48d2cf1227ae27ce1487dc89b513a60fb88f08f5f5eb02a7cd2"
+  },
+  {
+    "path": "scanner-v0.1-original-checkpoint.zip",
+    "size": 51593,
+    "sha256": "65c269c09fc7321166bf72af87d6251870454d55bec26ed45004085cb4b31c86"
+  },
+  {
+    "path": "scanner-v0.1-wip-2026-12-15.zip",
+    "size": 84064,
+    "sha256": "64f3405616bf54cb9dc0279e822c91b249d67409cf71128925f0bb7203e8903d"
+  },
+  {
+    "path": "source-manifest.json",
+    "size": 5192,
+    "sha256": "f46a3864a4a9dfbd9cf1640df23ddc8a7175ef651d524691d10ad3fb36dc064e"
+  },
+  {
+    "path": "verification-logs.zip",
+    "size": 8058,
+    "sha256": "1e3ef389ae5c19e4863156d94e804da175425c33f8b376b9a37a71bbe777d301"
+  }
+]
