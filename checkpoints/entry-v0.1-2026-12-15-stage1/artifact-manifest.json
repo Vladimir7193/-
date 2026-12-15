@@ -1,0 +1,92 @@
+[
+  {
+    "path": "CONTINUE-NEXT-SESSION-RU.md",
+    "size": 2186,
+    "sha256": "5b016d292b1fe315ee38dbb6209a7bd400dfc8dd87931eeb08c7afe8358dd055"
+  },
+  {
+    "path": "REPORT-RU.md",
+    "size": 9921,
+    "sha256": "31729491131646136b8753a49e0abc303830c3617b0d55e39c5e1ec592d52e0e"
+  },
+  {
+    "path": "baseline-immutability.json",
+    "size": 378,
+    "sha256": "cc9846a36856180dd2fc2ad629c52a9c563be204c1f085cc7ef753cf739ffe8b"
+  },
+  {
+    "path": "entry-alltf-e2e.first-draft.mjs.txt",
+    "size": 8387,
+    "sha256": "5d6c7b43be85be88c5f4698a6604c58d9ea63833f0add8a506a5f725b1277c88"
+  },
+  {
+    "path": "entry-alltf-e2e.test.mjs",
+    "size": 9617,
+    "sha256": "aab644b377840940a2064993b5ea828fe6717e8ad7429984208657f7f5aedeaf"
+  },
+  {
+    "path": "expanded-final-tests.log",
+    "size": 20248,
+    "sha256": "22a23cc940ffd02a57527a7eb79e111570ebe9214b3a35d5fcd8771396e990e9"
+  },
+  {
+    "path": "expanded-first-run.log",
+    "size": 23355,
+    "sha256": "fd7d94547d9368dd48a0b3fc91f015d4cd70f469d1467c0faa08f8d603550a5f"
+  },
+  {
+    "path": "infrastructure-preflight.log",
+    "size": 680,
+    "sha256": "f30d34e82219bef0c6ad97dc1e86e3a1f1786f73013878dbb3f9c08996771439"
+  },
+  {
+    "path": "locked-acquisition-evidence.json",
+    "size": 3295,
+    "sha256": "2f339ce7d27ebb0deda724fd2267a735d2e9e19d8bb4e53d7cb38fc17261b681"
+  },
+  {
+    "path": "locked-acquisition.log",
+    "size": 3296,
+    "sha256": "c345203d05655d34682bcf3d6cc99d56b158ddc0dd4e3b8b52128b123851e24b"
+  },
+  {
+    "path": "npm-ci-offline-approved.log",
+    "size": 27,
+    "sha256": "5e8ae8597bc1e6ab1f2defacf9a620227e7cc4368f70946fe222692de1c20e5a"
+  },
+  {
+    "path": "npm-ci-offline.log",
+    "size": 306,
+    "sha256": "d4d755d60564aa44413a360495476c9b044de2c0dc19a5300815ae9cf2bc30bd"
+  },
+  {
+    "path": "package-hashes-after.txt",
+    "size": 163,
+    "sha256": "5dd20b293e29ca0540373ab20a2a958ce923dd8a53f6aaca9a429d5eac9a9255"
+  },
+  {
+    "path": "package-hashes-before.txt",
+    "size": 163,
+    "sha256": "5dd20b293e29ca0540373ab20a2a958ce923dd8a53f6aaca9a429d5eac9a9255"
+  },
+  {
+    "path": "scanner-v0.1-stage1-tests.zip",
+    "size": 105846,
+    "sha256": "72a1f84ee3598aafa1dd386233facf1fe23b448e936b38ab5c581d1746e863d5"
+  },
+  {
+    "path": "source-manifest.json",
+    "size": 5702,
+    "sha256": "60f29e2cf4dc6217ab08ee7e65f83419601c5f2fdae27dc8f816d8fac9b6349b"
+  },
+  {
+    "path": "stage1-scenario-matrix.csv",
+    "size": 8600,
+    "sha256": "8775ddddffb1f8fb3d03c3a883184d23796498c2902ca3166120eb67dc9a9196"
+  },
+  {
+    "path": "unchanged-offline-tests.log",
+    "size": 9680,
+    "sha256": "a2f79d5da56f4559068571e073ed046c3c4470e31571a363b29dcdc4b97f3d7a"
+  }
+]

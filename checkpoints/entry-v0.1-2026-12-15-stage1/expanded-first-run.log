@@ -1,0 +1,428 @@
+OS isolation: separate net namespace, only lo (down), no external IPv4 routes.
+Syntax: all root .mjs PASS
+✔ source defaults, not unrelated QSM B5 entries (0.949759ms)
+✔ Wilder ATR seeds by SMA then recursive update (0.28279ms)
+✔ pivot delayed exactly rightBars; label is anchored backward (0.172924ms)
+✔ pivot equal plateau uses rightmost point (0.10408ms)
+✔ three-point long early 2? first appears at confirmation not pivot (1.392644ms)
+✔ mirrored prices produce SHORT hypothesis (0.26291ms)
+✔ p2 breaking origin is not valid retracement (0.175746ms)
+✔ stage5 priority includes literal 2? at older p2 (0.226182ms)
+✔ only3 mode ignores valid stage5 and uses its last3 (0.197395ms)
+✔ C=A and switched-off early have no literal 2? (0.344244ms)
+✔ expiry measured from pivot index not detection index (0.153629ms)
+✔ six-pivot complete impulse arms S1 and suppresses early (0.376558ms)
+✔ crossed slope can enter active state, also suppressing early (0.168737ms)
+✔ QSM Fibonacci orientation and exact level set (0.568135ms)
+✔ Fibonacci as-of: unconfirmed later high never leaks backward (0.244971ms)
+✔ proximity compares pivot price to Fib price, inclusive threshold (0.124665ms)
+✔ invalid or unsorted OHLC rejected (0.260267ms)
+✔ nine-pivot impulse+ABC arms S2 separately from early 2? (0.198643ms)
+✔ allTF real timeline TP 15 SHORT offset=-3600000 (28.891402ms)
+✔ allTF real timeline TP 15 SHORT offset=0 (19.525786ms)
+✔ allTF real timeline TP 15 SHORT offset=3600000 (19.867854ms)
+✔ allTF critical historical-cancel 15 SHORT (13.923581ms)
+✔ allTF critical stage5 15 SHORT (27.43917ms)
+✔ allTF critical replacement 15 SHORT (25.144446ms)
+✔ allTF critical suppression 15 SHORT (23.023ms)
+✔ allTF critical no-data-retry 15 SHORT (24.505066ms)
+✔ allTF critical late 15 SHORT (11.612283ms)
+✖ allTF critical gap 15 SHORT (32.133538ms)
+✔ allTF critical backfill 15 SHORT (11.526593ms)
+✔ allTF critical first-invalid 15 SHORT (13.144765ms)
+✔ allTF critical SL 15 SHORT (13.264387ms)
+✔ allTF critical TIMEOUT 15 SHORT (16.095337ms)
+✔ allTF critical fault-beforeCommit 15 SHORT (12.449771ms)
+✔ allTF critical fault-afterCommit 15 SHORT (13.316447ms)
+✔ allTF real timeline TP 15 LONG offset=-3600000 (14.003066ms)
+✔ allTF real timeline TP 15 LONG offset=0 (14.409837ms)
+✔ allTF real timeline TP 15 LONG offset=3600000 (12.92265ms)
+✔ allTF critical historical-cancel 15 LONG (13.376701ms)
+✔ allTF critical stage5 15 LONG (24.034387ms)
+✔ allTF critical replacement 15 LONG (24.541375ms)
+✔ allTF critical suppression 15 LONG (30.414617ms)
+✔ allTF critical no-data-retry 15 LONG (25.004626ms)
+✔ allTF critical late 15 LONG (14.417831ms)
+✖ allTF critical gap 15 LONG (28.448543ms)
+✔ allTF critical backfill 15 LONG (11.341185ms)
+✔ allTF critical first-invalid 15 LONG (12.40785ms)
+✔ allTF critical SL 15 LONG (15.700442ms)
+✔ allTF critical TIMEOUT 15 LONG (12.864036ms)
+✔ allTF critical fault-beforeCommit 15 LONG (12.829289ms)
+✔ allTF critical fault-afterCommit 15 LONG (12.356071ms)
+✔ allTF real timeline TP 60 SHORT offset=-3600000 (15.369938ms)
+✔ allTF real timeline TP 60 SHORT offset=0 (12.280723ms)
+✔ allTF real timeline TP 60 SHORT offset=3600000 (12.226536ms)
+✔ allTF critical historical-cancel 60 SHORT (11.538168ms)
+✔ allTF critical stage5 60 SHORT (24.085634ms)
+✔ allTF critical replacement 60 SHORT (21.765963ms)
+✔ allTF critical suppression 60 SHORT (24.315997ms)
+✔ allTF critical no-data-retry 60 SHORT (22.02383ms)
+✔ allTF critical late 60 SHORT (10.657678ms)
+✖ allTF critical gap 60 SHORT (30.810062ms)
+✔ allTF critical backfill 60 SHORT (10.511581ms)
+✔ allTF critical first-invalid 60 SHORT (11.575829ms)
+✔ allTF critical SL 60 SHORT (11.877953ms)
+✔ allTF critical TIMEOUT 60 SHORT (13.535894ms)
+✔ allTF critical fault-beforeCommit 60 SHORT (12.079901ms)
+✔ allTF critical fault-afterCommit 60 SHORT (12.094053ms)
+✔ allTF real timeline TP 60 LONG offset=-3600000 (12.937461ms)
+✔ allTF real timeline TP 60 LONG offset=0 (15.043142ms)
+✔ allTF real timeline TP 60 LONG offset=3600000 (12.697061ms)
+✔ allTF critical historical-cancel 60 LONG (11.928862ms)
+✔ allTF critical stage5 60 LONG (24.57429ms)
+✔ allTF critical replacement 60 LONG (22.595088ms)
+✔ allTF critical suppression 60 LONG (24.866287ms)
+✔ allTF critical no-data-retry 60 LONG (22.790914ms)
+✔ allTF critical late 60 LONG (11.379445ms)
+✖ allTF critical gap 60 LONG (25.36076ms)
+✔ allTF critical backfill 60 LONG (11.123773ms)
+✔ allTF critical first-invalid 60 LONG (12.046554ms)
+✔ allTF critical SL 60 LONG (14.688779ms)
+✔ allTF critical TIMEOUT 60 LONG (12.35621ms)
+✔ allTF critical fault-beforeCommit 60 LONG (12.076386ms)
+✔ allTF critical fault-afterCommit 60 LONG (11.924155ms)
+✔ allTF real timeline TP 120 SHORT offset=-3600000 (14.300278ms)
+✔ allTF real timeline TP 120 SHORT offset=0 (12.236086ms)
+✔ allTF real timeline TP 120 SHORT offset=3600000 (12.095591ms)
+✔ allTF critical historical-cancel 120 SHORT (11.242605ms)
+✔ allTF critical stage5 120 SHORT (23.111421ms)
+✔ allTF critical replacement 120 SHORT (21.286486ms)
+✔ allTF critical suppression 120 SHORT (23.456075ms)
+✔ allTF critical no-data-retry 120 SHORT (21.597075ms)
+✔ allTF critical late 120 SHORT (10.479742ms)
+✖ allTF critical gap 120 SHORT (23.894467ms)
+✔ allTF critical backfill 120 SHORT (10.614893ms)
+✔ allTF critical first-invalid 120 SHORT (11.676455ms)
+✔ allTF critical SL 120 SHORT (15.081077ms)
+✔ allTF critical TIMEOUT 120 SHORT (12.131411ms)
+✔ allTF critical fault-beforeCommit 120 SHORT (12.456932ms)
+✔ allTF critical fault-afterCommit 120 SHORT (11.420782ms)
+✔ allTF real timeline TP 120 LONG offset=-3600000 (15.074529ms)
+✔ allTF real timeline TP 120 LONG offset=0 (12.738371ms)
+✔ allTF real timeline TP 120 LONG offset=3600000 (12.618774ms)
+✔ allTF critical historical-cancel 120 LONG (11.868705ms)
+✔ allTF critical stage5 120 LONG (24.895745ms)
+✔ allTF critical replacement 120 LONG (22.638735ms)
+✔ allTF critical suppression 120 LONG (25.352696ms)
+✔ allTF critical no-data-retry 120 LONG (22.993744ms)
+✔ allTF critical late 120 LONG (13.848763ms)
+✖ allTF critical gap 120 LONG (22.581866ms)
+✔ allTF critical backfill 120 LONG (11.137115ms)
+✔ allTF critical first-invalid 120 LONG (20.120953ms)
+✔ allTF critical SL 120 LONG (13.877735ms)
+✔ allTF critical TIMEOUT 120 LONG (12.517681ms)
+✔ allTF critical fault-beforeCommit 120 LONG (12.181783ms)
+✔ allTF critical fault-afterCommit 120 LONG (12.062523ms)
+✔ allTF real timeline TP 240 SHORT offset=-3600000 (13.587145ms)
+✔ allTF real timeline TP 240 SHORT offset=0 (12.212025ms)
+✔ allTF real timeline TP 240 SHORT offset=3600000 (12.17354ms)
+✔ allTF critical historical-cancel 240 SHORT (11.423912ms)
+✔ allTF critical stage5 240 SHORT (23.954929ms)
+✔ allTF critical replacement 240 SHORT (21.751734ms)
+✔ allTF critical suppression 240 SHORT (23.851358ms)
+✔ allTF critical no-data-retry 240 SHORT (21.954471ms)
+✔ allTF critical late 240 SHORT (13.194284ms)
+✖ allTF critical gap 240 SHORT (22.027276ms)
+✔ allTF critical backfill 240 SHORT (10.991681ms)
+✔ allTF critical first-invalid 240 SHORT (11.774631ms)
+✔ allTF critical SL 240 SHORT (14.191541ms)
+✔ allTF critical TIMEOUT 240 SHORT (12.046849ms)
+✔ allTF critical fault-beforeCommit 240 SHORT (11.86856ms)
+✔ allTF critical fault-afterCommit 240 SHORT (11.814066ms)
+✔ allTF real timeline TP 240 LONG offset=-3600000 (15.123636ms)
+✔ allTF real timeline TP 240 LONG offset=0 (13.031153ms)
+✔ allTF real timeline TP 240 LONG offset=3600000 (13.014035ms)
+✔ allTF critical historical-cancel 240 LONG (12.148391ms)
+✔ allTF critical stage5 240 LONG (25.103995ms)
+✔ allTF critical replacement 240 LONG (23.504437ms)
+✔ allTF critical suppression 240 LONG (25.507211ms)
+✔ allTF critical no-data-retry 240 LONG (23.417483ms)
+✔ allTF critical late 240 LONG (11.540864ms)
+✖ allTF critical gap 240 LONG (25.822368ms)
+✔ allTF critical backfill 240 LONG (11.350046ms)
+✔ allTF critical first-invalid 240 LONG (12.220201ms)
+✔ allTF critical SL 240 LONG (14.888829ms)
+✔ allTF critical TIMEOUT 240 LONG (12.700543ms)
+✔ allTF critical fault-beforeCommit 240 LONG (12.477322ms)
+✔ allTF critical fault-afterCommit 240 LONG (12.285118ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=false offset=-3600000 (24.211677ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=false offset=0 (15.953837ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=false offset=3600000 (16.045945ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=true offset=-3600000 (15.582284ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=true offset=0 (14.966109ms)
+✔ timeline → frozen → lifecycle → READY → fill → TP; mirror=true offset=3600000 (15.697738ms)
+✔ one READY forever; close retries and uncertain delivery do not renew TTL (2.153116ms)
+✔ NO_DATA consumes close once, next close may retry; last failed close expires (0.68572ms)
+✔ startup manual backfill, unverified positions and late first processing fail closed (0.40734ms)
+✔ replacement, suppression and stage5 cancel waiting and cannot enter stage5 (0.271994ms)
+✔ gap/backfill cannot create a late READY (1.164371ms)
+✔ restart closes waiting; unknown position safety blocks new structure; paper open retained (0.670023ms)
+✔ store faults before commit rollback; after commit retained once, blocks retry until verification (0.957919ms)
+✔ snapshot read is detached, missing/corrupt/unknown schema import rejected (0.557715ms)
+✔ first processing compares exchange decision time across positive and negative clock offsets (1.377695ms)
+✔ outbox quote fields are whitelisted even if evaluator echoes input (0.517653ms)
+✔ invalid READY TTL fails closed and cannot create outbox (0.278049ms)
+✔ exact spec LONG costs and levels (5.030609ms)
+✔ exact spec SHORT costs and levels (0.25737ms)
+✔ directional rounding uses decimal ticks without reversing conservative direction (0.633005ms)
+✔ funding interval includes both exact decision and max exit; needs full explicit coverage (0.227749ms)
+✔ execution range inward tick-rounded and all accepted interior ticks satisfy constraints (1.883444ms)
+✔ strict price order and positive costs, no range for infeasible RR (0.217016ms)
+✔ freshness exact 2s and clock offset exact 2500 accepted; negatives and missing fail closed (0.272228ms)
+✔ bad bid ask last ticks/status never fallback (0.159608ms)
+✔ quote timestamps use local receive and exchange quote clocks with both offset signs (0.288784ms)
+✔ mathematically valid E outside inward displayed tick range is not READY (0.610772ms)
+✔ LONG fully closed decision exact spec (2.979858ms)
+✔ SHORT fully closed decision exact spec (1.23692ms)
+✔ cancellations precede reaction, HTF and absent quote; both touched is cancellation (0.89446ms)
+✔ reaction is inclusive at one tick and waiting below; mirror (1.129487ms)
+✔ decision 60s exact, base safety 2500 exact; too late/early disallowed (0.54644ms)
+✔ defense rejects nonallowed close, missing cancellation history, changed tick/clock (0.320517ms)
+✔ quote missing/stale and funding missing fail closed; current last/executable level crossed cancels (1.700914ms)
+✔ HTF 199 bars NO_DATA, flat trend WAITING, future does not alter fixed EMA seed (1.670678ms)
+✔ EMA seed is SMA first 50 then alpha 2/51 (0.303167ms)
+✔ HTF latest eligible closed interval excludes unsafe bar at boundary (0.393466ms)
+✔ fill needs affirmative cancellation check, exact +2s/+10s accepted, no repricing chase (0.735868ms)
+✔ replay fill adapter requires explicit current frame and clocks and detects cancellation (1.191299ms)
+✔ fill adapter rejects divergent frozen context or incomplete ready costs (0.443632ms)
+✔ cancellation history and current decision bar cannot disagree (0.138784ms)
+✔ decision and funding use exchange clock for positive/negative local offsets (2.858993ms)
+✔ READY quote snapshot whitelists fields and is detached from adapter data (0.343186ms)
+✔ fill model E must match current quote and fixed slippage on both sides (0.968697ms)
+✔ fill cannot replace immutable frozen context or certify an old closed frame (0.433485ms)
+✔ pure replay has no implicit validation or quote fallback (1.5655ms)
+✔ inclusive 2s and 10s fill boundaries; before +2s is not a cached fill (0.466022ms)
+✔ first event is consumed even invalid, stale, or data-error; no cherry picking (0.505602ms)
+✔ delayed observation cannot use stale receive time; exactly 2s age allowed (0.358895ms)
+✔ deterministic chronological and stable tie ordering; no mutation (0.795675ms)
+✔ as-of cancellation callback is mandatory, errors and promises fail closed (1.140486ms)
+✔ fill spread-side pricing, allowed range and current stop/target checks (0.257711ms)
+✔ actual execution breach is retained, actual E and recomputed RR recorded (0.314225ms)
+✔ LONG SL gaps use actual observed bid then adverse slippage, not stop level (0.368438ms)
+✔ SHORT SL and TP use ask, never bid or last (0.338131ms)
+✔ LONG TP on bid, not ask or last; spread never subtracted twice (0.175967ms)
+✔ timeout anchored at decision bar; actual delayed first quote exit retained (0.17662ms)
+✔ exit data failures are recorded, not a synthetic fill or deleted position (0.217724ms)
+✔ actual signed funding and observed fees, not ex ante reserve, determine PnL (0.215648ms)
+✔ unknown/incomplete/malformed actual funding makes net PnL unknown not zero (0.231331ms)
+✔ funding missing callback blocks initial fill rather than zero reserve fallback (0.114092ms)
+✔ fill range boundaries are inclusive in execution-price units (0.145502ms)
+✔ stress costs operate on fills and actual funding can exceed reserve (0.171615ms)
+✔ fixed READY contracts fail closed for stage5, invalid times, missing tick and costs (0.24197ms)
+✔ OHLC approximate exits are marked and simultaneous TP/SL selects SL first (0.265986ms)
+✔ OHLC timeout approximate, bad bars are never silently filled (0.088604ms)
+✔ report coverage/reasons deterministic; stage5 cannot inflate trade totals (0.883846ms)
+✔ explicit positive/negative offsets preserve local entry window and exchange timeout/funding (0.471299ms)
+✔ exchange decision delay inclusive boundaries and explicit clock mapping fail closed (0.378432ms)
+✔ exit needs executable side quote, not an unrelated last-trade field (0.148164ms)
+✔ actual fill validator failure never erases observed breached loss (0.407514ms)
+✔ OHLC joins exchange fill timestamps and reports both clock domains (0.114863ms)
+✔ report excludes absent/unknown stage instead of silently labeling it stage3 (0.220316ms)
+✔ legacy full outputs identical: 40 seeds x 6 options (293.772142ms)
+✔ legacy exceptions retain type/message for invalid inputs/options (0.781155ms)
+✔ observer cannot mutate internal legacy state (5.685192ms)
+✔ observer output prefixes unaffected by future bars: 6 seeds x 5 cutoffs (157.597262ms)
+✔ research timeline/context prefixes unaffected by future bars: 6 seeds x 5 cutoffs (212.112358ms)
+✔ timeline rejects gap, misalignment and invalid tick (0.624762ms)
+✔ frozen Fib/ATR uses exactly pre-p2 prefix and known 10th-right availability (7.59606ms)
+✔ warmup exact 199 rejects, 200 accepted for context construction (0.795247ms)
+✔ unconfirmed stage3 and stage5 never produce eligible context (0.421725ms)
+✔ missing pre-touch Fib cannot be revived by future extremum (1.230764ms)
+✔ endpoints excluded from nearest zone even when p2 equals endpoint (0.997694ms)
+✔ timeline rejects gaps and non-UTC alignment before calculation (0.565406ms)
+✔ Fib mathematical midpoint ties choose smaller ratio, real displacement does not tie (1.181943ms)
+ℹ tests 232
+ℹ suites 0
+ℹ pass 224
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3727.10326
+
+✖ failing tests:
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 15 SHORT (32.133538ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 15 LONG (28.448543ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 60 SHORT (30.810062ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 60 LONG (25.36076ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 120 SHORT (23.894467ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 120 LONG (22.581866ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 240 SHORT (22.027276ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at entry-alltf-e2e.test.mjs:48:191
+✖ allTF critical gap 240 LONG (25.822368ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'REJECTED'
+  - 'NO_REPLAY_ENTRY'
+  
+      at TestContext.<anonymous> (file:///tmp/scanner-stage1-baseline/Bybit-2q-Fib-Scanner/entry-alltf-e2e.test.mjs:71:97)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'REJECTED',
+    expected: 'NO_REPLAY_ENTRY',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
