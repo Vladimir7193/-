@@ -1,0 +1,1551 @@
+//@version=5
+// PERFORMANCE PATCH:
+// Calculation is limited to the latest 3000 chart bars (indicator declaration).
+// To process all available chart history, change calc_bars_count = 3000 to 0.
+// A shorter history resets state at its beginning and can change later signals.
+// Zone lifecycles and signal/SL/TP rules are unchanged within the loaded history.
+// Historical zone extension calls are skipped; lifecycle checks still run.
+// Projection uses one-pass centered Pearson sums, without per-candidate arrays.
+// =====================================================================
+// QUANTITATIVE SMART MONEY ENGINE v4.4 B5 RESEARCH (frozen exploratory signal)
+// База: QSM Core v4.2
+//
+// v4.3 исправления:
+//  FIX  f_pearson: несколько объявлений через запятую в одной строке —
+//       так Pine не компилирует. Разнесено по строкам.
+//  FIX  зоны (пулы, FVG, OB) создавались ТОЛЬКО при включённом отображении.
+//       При выключенном показе: SL считался по ATR-фоллбэку, а SMC-фильтр
+//       входа не срабатывал вообще. Теперь зоны считаются всегда, галочки
+//       управляют только видимостью.
+//  FIX  проекция: при малом числе баров цикл for шёл в обратную сторону
+//       (from > to) и читал мусор. Добавлена защита.
+//  FIX  Auto-HTF: 1H давал 4H, хотя подсказка обещала 1D. Теперь 1H → 1D.
+//  FIX  выход мог сработать на баре входа (TP/SL на той же свече).
+//  FIX  разворот позиции (BUY при открытом SHORT) закрывал шорт молча —
+//       теперь это отдельное событие и алерт.
+//  FIX  SL/TP не сбрасывались после выхода — дашборд показывал старую сделку.
+//  FIX  Иконка ❌ у Stop Loss всегда, даже без позиции.
+//
+// v4.3 улучшения (по журналу сделок: цели 1:1 отрабатывали, далёкие — нет;
+// сделки дольше 3 суток — 25% WR):
+//  NEW  TP1 = 1R: при достижении стоп переносится в безубыток (+комиссия).
+//  NEW  Тайм-стоп: выход из сделки через N часов (по умолчанию 72).
+//  NEW  Динамические alert() с входом / SL / TP1 / TP2 / размером стопа в %.
+//  NEW  Дашборд: TP1/BE и время в сделке.
+// =====================================================================
+// B5 research mode: entry at score >= +5 or <= -5, confirmed bar close.
+// Historical replay used next-bar open; script simulates that as a reference fill.
+// Use default inputs to reproduce the exploratory B_score5 signal recipe.
+// No fees/funding/slippage are modeled here; this is not a Strategy or proof of edge.
+// =====================================================================
+indicator("QSM + All-in-One B5 Research", shorttitle = "QSM B5", overlay = true,
+     max_lines_count  = 500,
+     max_boxes_count  = 500,
+     max_labels_count = 500,
+     max_bars_back    = 3000,
+     calc_bars_count  = 3000)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 1: ОСНОВНЫЕ НАСТРОЙКИ
+// ─────────────────────────────────────────────────────────────
+g_main = "═══ Основные настройки ═══"
+src            = input.source(close, "Источник данных",           group = g_main)
+showDashboard  = input.bool(true,  "Показать Dashboard",           group = g_main)
+showProjection = input.bool(false, "Показать проекцию (топ-N)",    group = g_main)
+showLiquidity  = input.bool(true,  "Показать пулы ликвидности",    group = g_main)
+showMTFLiq     = input.bool(true,  "MTF ликвидность (1H/4H)",      group = g_main)
+showSignals    = input.bool(true,  "Показать сигналы BUY/SELL",    group = g_main)
+showSLTP       = input.bool(true,  "Показать SL/TP уровни",        group = g_main)
+showKAMA       = input.bool(true,  "Показать KAMA линии",          group = g_main)
+showWaves      = input.bool(true,  "Показать волновую структуру",  group = g_main)
+showFVG        = input.bool(true,  "Показать FVG зоны",            group = g_main)
+showOB         = input.bool(true,  "Показать Order Blocks",        group = g_main)
+showBOS        = input.bool(true,  "Показать BOS/ChoCh",           group = g_main)
+showTrailSL    = input.bool(true,  "Показать Trailing SL",         group = g_main)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 2: KAMA
+// ─────────────────────────────────────────────────────────────
+g_kama = "═══ KAMA настройки ═══"
+kama_len_fast = input.int(10, "KAMA Fast период", minval = 5,  maxval = 50,  group = g_kama)
+kama_len_mid  = input.int(21, "KAMA Mid период",  minval = 10, maxval = 100, group = g_kama)
+kama_len_slow = input.int(50, "KAMA Slow период", minval = 20, maxval = 200, group = g_kama)
+kama_fast_sc  = input.int(2,  "KAMA Fast SC",     minval = 2,  maxval = 10,  group = g_kama)
+kama_slow_sc  = input.int(30, "KAMA Slow SC",     minval = 10, maxval = 50,  group = g_kama)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 3: АДАПТИВНЫЙ RSI
+// ─────────────────────────────────────────────────────────────
+g_rsi = "═══ Адаптивный RSI ═══"
+rsi_len     = input.int(14,     "RSI период",       minval = 5,   maxval = 50,  group = g_rsi)
+rsi_bb_len  = input.int(50,     "RSI BB период",    minval = 10,  maxval = 100, group = g_rsi)
+rsi_bb_mult = input.float(2.0,  "RSI BB множитель", minval = 0.5, maxval = 4.0, step = 0.1, group = g_rsi)
+rsi_window  = input.int(3, "Окно актуальности RSI-триггера (баров)", minval = 1, maxval = 20, group = g_rsi,
+     tooltip = "v4.1 требовал кросс RSI строго на текущем баре, из-за чего сигналы почти не появлялись. Здесь кросс считается свежим N баров.")
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 4: VOLUME DELTA + RVOL
+// ─────────────────────────────────────────────────────────────
+g_cvd = "═══ Volume Delta + RVOL ═══"
+cvd_len       = input.int(20,    "CVD MA период",           minval = 5,   maxval = 100, group = g_cvd)
+cvd_threshold = input.float(1.3, "CVD порог подтверждения", minval = 1.0, maxval = 3.0, step = 0.1, group = g_cvd)
+rvol_len      = input.int(20,    "RVOL период (баров)",     minval = 5,   maxval = 100, group = g_cvd)
+rvol_strong   = input.float(2.0, "RVOL сильный порог",      minval = 1.1, maxval = 5.0, step = 0.1, group = g_cvd)
+rvol_moderate = input.float(1.3, "RVOL умеренный порог",    minval = 1.0, maxval = 3.0, step = 0.1, group = g_cvd)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 5: ПРОЕКЦИЯ
+// ─────────────────────────────────────────────────────────────
+g_ai = "═══ Проекция (топ-N) ═══"
+ai_pattern_len    = input.int(12,     "Длина паттерна",  minval = 5,   maxval = 30,  group = g_ai)
+ai_search_depth   = input.int(300,    "Глубина поиска",  minval = 50,  maxval = 800, group = g_ai)
+ai_projection_len = input.int(10,     "Длина проекции",  minval = 3,   maxval = 30,  group = g_ai)
+ai_min_corr       = input.float(0.85, "Мин. корреляция", minval = 0.5, maxval = 0.99, step = 0.01, group = g_ai)
+ai_top_n          = input.int(3,      "Топ-N матчей",    minval = 1,   maxval = 5,   group = g_ai)
+ai_auto           = input.bool(true,  "Auto: подстройка по ТФ",  group = g_ai)
+ai_pat_minutes    = input.int(180,    "Auto: паттерн, минут",   minval = 30, maxval = 1440, group = g_ai)
+ai_proj_minutes   = input.int(150,    "Auto: проекция, минут",  minval = 30, maxval = 1440, group = g_ai)
+
+tf_sec = timeframe.in_seconds(timeframe.period)
+tf_min = math.max(1.0, tf_sec / 60.0)
+
+ai_pat_auto   = int(math.min(30, math.max(5, math.round(ai_pat_minutes  / tf_min))))
+ai_proj_auto  = int(math.min(30, math.max(3, math.round(ai_proj_minutes / tf_min))))
+ai_depth_auto = tf_sec <= 900 ? 700 : tf_sec <= 3600 ? 600 : tf_sec <= 14400 ? 450 : 350
+ai_corr_auto  = tf_sec <= 900 ? 0.90 : tf_sec <= 3600 ? 0.88 : tf_sec <= 14400 ? 0.86 : 0.85
+
+ai_pat_eff   = ai_auto ? ai_pat_auto   : ai_pattern_len
+ai_proj_eff  = ai_auto ? ai_proj_auto  : ai_projection_len
+ai_depth_eff = ai_auto ? ai_depth_auto : ai_search_depth
+ai_corr_eff  = ai_auto ? ai_corr_auto  : ai_min_corr
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 6: ЛИКВИДНОСТЬ
+// ─────────────────────────────────────────────────────────────
+g_liq = "═══ Пулы ликвидности ═══"
+liq_left         = input.int(10,   "Пивот Left",             minval = 3,   maxval = 30, group = g_liq)
+liq_right        = input.int(10,   "Пивот Right",            minval = 3,   maxval = 30, group = g_liq)
+liq_max_boxes    = input.int(5,    "Макс. пулов на сторону", minval = 1,   maxval = 10, group = g_liq)
+liq_zone_atr_mul = input.float(0.3,"ATR множитель зоны",     minval = 0.1, maxval = 1.0, step = 0.05, group = g_liq)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 7: СТРУКТУРА / ВОЛНЫ
+// ─────────────────────────────────────────────────────────────
+// Independent structural-liquidity display; original pools remain SL inputs.
+g_ql = "═══ NEW / EQH / SWEEP — текущий ТФ ═══"
+ql_enabled = input.bool(true, "Включить структурную ликвидность", group = g_ql,
+     tooltip = "Предполагаемые пулы по подтвержденным экстремумам, не реальные заявки. Модуль информационный: BUY/SELL и SL/TP не меняет. Работает только на ТФ графика; старые 1H/4H остаются без новых статусов.")
+ql_hide_legacy = input.bool(true, "Скрыть старые пулы текущего ТФ", group = g_ql,
+     tooltip = "Скрывает только старую разметку, не удаляя исходные массивы для расчёта стопов. MTF-пулы управляются отдельной старой настройкой.")
+ql_fresh_bars = input.int(10, "NEW: срок с подтверждения, баров", minval = 1, maxval = 100, group = g_ql)
+ql_eq_atr = input.float(0.10, "EQH/EQL: допуск, ATR экстремума", minval = 0.01, maxval = 1.0, step = 0.01, group = g_ql)
+ql_width_atr = input.float(0.15, "Полуширина зоны, ATR экстремума", minval = 0.01, maxval = 1.0, step = 0.01, group = g_ql)
+ql_show_per_side = input.int(3, "Ближайших активных зон на сторону", minval = 1, maxval = 5, group = g_ql)
+ql_track_per_side = input.int(20, "Хранить пулов на сторону", minval = 5, maxval = 30, group = g_ql)
+ql_max_age = input.int(1500, "Срок отслеживания с обнаружения, баров", minval = 50, maxval = 2000, group = g_ql)
+ql_extend = input.int(15, "Продление активной зоны, баров", minval = 1, maxval = 100, group = g_ql)
+ql_keep_history = input.bool(true, "Показывать снятые/пробитые приглушённо", group = g_ql)
+ql_history_bars = input.int(80, "Хранить после снятия, баров", minval = 1, maxval = 500, group = g_ql)
+ql_history_max = input.int(6, "Макс. снятых зон на экране, всего", minval = 0, maxval = 12, group = g_ql)
+ql_col_bsl = input.color(#008fa8, "BSL: над максимумами", group = g_ql)
+ql_col_ssl = input.color(#b34bc8, "SSL: под минимумами", group = g_ql)
+ql_col_sweep = input.color(#d69500, "SWEEP: прокол с возвратом", group = g_ql)
+
+g_wave = "═══ Структура (волны, BOS/ChoCh) ═══"
+wave_piv_left  = input.int(5, "Пивот Left",  minval = 2, maxval = 20, group = g_wave)
+wave_piv_right = input.int(5, "Пивот Right", minval = 2, maxval = 20, group = g_wave)
+bos_use_body   = input.bool(true, "Подтверждать пробой закрытием тела", group = g_wave)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 8: FVG
+// ─────────────────────────────────────────────────────────────
+g_fvg = "═══ FVG ═══"
+fvg_min_atr = input.float(0.10, "Мин. размер гэпа (× ATR)", minval = 0.0, maxval = 2.0, step = 0.05, group = g_fvg)
+fvg_extend  = input.int(30,     "Продлевать вправо, баров", minval = 5,   maxval = 200, group = g_fvg)
+fvg_max     = input.int(5,      "Макс. FVG на сторону",     minval = 1,   maxval = 15,  group = g_fvg)
+fvg_showCE  = input.bool(true,  "Показывать CE (50% зоны)", group = g_fvg)
+fvg_mode    = input.string("CE (50%)", "Считать зону отработанной при",
+     options = ["CE (50%)", "Полное заполнение", "Закрытие за зоной"], group = g_fvg,
+     tooltip = "v4.1 убивал зону при первом касании close. Здесь порог выбирается, а флаг 'цена в FVG' считается ДО удаления.")
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 9: ORDER BLOCKS
+// ─────────────────────────────────────────────────────────────
+g_ob = "═══ Order Blocks ═══"
+ob_impulse_mult = input.float(1.5, "Импульс ATR множитель", minval = 0.5, maxval = 5.0, step = 0.1, group = g_ob)
+ob_max_boxes    = input.int(3,     "Макс. OB на сторону",   minval = 1,   maxval = 8,   group = g_ob)
+ob_extend       = input.int(40,    "Продлевать вправо, баров", minval = 5, maxval = 200, group = g_ob)
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 10: RISK MANAGEMENT / ВХОД
+// ─────────────────────────────────────────────────────────────
+g_risk = "═══ Risk Management ═══"
+atr_len       = input.int(14,    "ATR период",                  minval = 5,   maxval = 50,  group = g_risk)
+sl_atr_mult   = input.float(1.5, "SL ATR множитель (фоллбэк)",  minval = 0.5, maxval = 5.0, step = 0.1, group = g_risk)
+tp_rr_ratio   = input.float(2.0, "TP Risk:Reward",              minval = 1.0, maxval = 5.0, step = 0.1, group = g_risk)
+sl_max_pct    = input.float(2.0, "Макс. SL, % от цены",         minval = 0.1, maxval = 10.0, step = 0.1, group = g_risk)
+sl_min_atr    = input.float(0.5, "Мин. SL, × ATR",              minval = 0.1, maxval = 3.0, step = 0.1, group = g_risk,
+     tooltip = "Не даёт стопу прилипнуть к цене, когда ближний пул ликвидности почти на входе.")
+cooldown_bars = input.int(10,    "Кулдаун между сигналами, баров", minval = 0, maxval = 200, group = g_risk)
+exit_on_close = input.bool(true, "Стоп по закрытию (иначе по тени)", group = g_risk)
+
+// v4.3
+use_be        = input.bool(true,  "TP1 = 1R → стоп в безубыток", group = g_risk,
+     tooltip = "Когда цена проходит 1R в плюс, трейлинг-стоп поднимается к входу (+комиссия). По журналу: цели ~1:1 отрабатывают стабильно, дальние — нет. Так вторая половина пути к TP идёт без риска.")
+tp1_rr        = input.float(1.0, "TP1, R (для безубытка)", minval = 0.3, maxval = 3.0, step = 0.1, group = g_risk)
+be_comm_pct   = input.float(0.11, "Комиссия+спред для BE, %", minval = 0.0, maxval = 1.0, step = 0.01, group = g_risk,
+     tooltip = "Безубыток ставится не ровно на вход, а на вход + издержки в обе стороны.")
+time_stop_h   = input.int(72,    "Тайм-стоп, часов (0 = выкл)", minval = 0, maxval = 720, group = g_risk,
+     tooltip = "Сделка, не дошедшая до TP за это время, закрывается. По журналу сделки дольше 3 суток — 25% WR.")
+use_alerts    = input.bool(true,  "Динамические alert() с уровнями", group = g_risk,
+     tooltip = "Создай алерт «Any alert() function call» — придёт текст с входом, SL, TP1, TP2.")
+
+/// ─────────────────────────────────────────────────────────────
+// ГРУППА 11: HTF BIAS
+// ─────────────────────────────────────────────────────────────
+g_htf = "═══ HTF Bias ═══"
+htf_auto      = input.bool(true,  "Auto: HTF = ×16 от текущего ТФ", group = g_htf,
+     tooltip = "1m/3m → 30m/1H, 5m → 1H, 15m → 4H, 30m/1H+ → 1D. Снимай галочку, чтобы задать вручную.")
+htf_tf_manual = input.timeframe("240", "HTF таймфрейм (вручную)", group = g_htf)
+
+// Авторасчёт: старший ТФ ≈ ×16 от рабочего, с потолком в 1 день
+f_auto_htf() =>
+    int m = int(math.max(1, timeframe.in_seconds(timeframe.period) / 60) * 16)
+    // v4.3 FIX: 1H×16 = 960 мин попадало в 4H; теперь всё от 8ч и выше → 1D
+    m >= 480 ? "D" : m >= 240 ? "240" : m >= 60 ? "60" : str.tostring(m)
+
+htf_tf = htf_auto ? f_auto_htf() : htf_tf_manual
+
+// ─────────────────────────────────────────────────────────────
+// ГРУППА 12: ЦВЕТА
+// ─────────────────────────────────────────────────────────────
+g_colors = "═══ Цвета ═══"
+col_bull      = input.color(#00e676,                "Бычий",        group = g_colors)
+col_bear      = input.color(#ff1744,                "Медвежий",     group = g_colors)
+col_kama_fast = input.color(#00bcd4,                "KAMA Fast",    group = g_colors)
+col_kama_mid  = input.color(#ff9800,                "KAMA Mid",     group = g_colors)
+col_kama_slow = input.color(#9c27b0,                "KAMA Slow",    group = g_colors)
+col_proj      = input.color(#ffeb3b,                "Проекция",     group = g_colors)
+col_liq_buy   = input.color(color.new(#00e676, 75), "Пул Buy",      group = g_colors)
+col_liq_sell  = input.color(color.new(#ff1744, 75), "Пул Sell",     group = g_colors)
+col_mtf_buy   = input.color(color.new(#00e676, 85), "MTF Пул Buy",  group = g_colors)
+col_mtf_sell  = input.color(color.new(#ff1744, 85), "MTF Пул Sell", group = g_colors)
+col_sl        = input.color(#ff1744,                "Stop Loss",    group = g_colors)
+col_tp        = input.color(#00e676,                "Take Profit",  group = g_colors)
+col_ob_bull   = input.color(color.new(#00bcd4, 80), "OB Bull",      group = g_colors)
+col_ob_bear   = input.color(color.new(#ff9800, 80), "OB Bear",      group = g_colors)
+col_fvg_bull  = input.color(color.new(#00e676, 88), "FVG Bull",     group = g_colors)
+col_fvg_bear  = input.color(color.new(#ff1744, 88), "FVG Bear",     group = g_colors)
+col_ce        = input.color(color.new(#9e9e9e, 30), "CE линия",     group = g_colors)
+col_trail_sl  = input.color(#ff6d00,                "Trailing SL",  group = g_colors)
+
+// =============================================================
+//                     ХРАНИЛИЩА
+// =============================================================
+var box[]   buyLiqBoxes    = array.new_box()
+var box[]   sellLiqBoxes   = array.new_box()
+var box[]   mtf_buy_boxes  = array.new_box()
+var box[]   mtf_sell_boxes = array.new_box()
+var box[]   fvg_bull_boxes = array.new_box()
+var box[]   fvg_bear_boxes = array.new_box()
+var line[]  fvg_bull_ce    = array.new_line()
+var line[]  fvg_bear_ce    = array.new_line()
+var box[]   ob_bull_boxes  = array.new_box()
+var box[]   ob_bear_boxes  = array.new_box()
+var label[] ob_labels      = array.new_label()
+
+var line[]  wave_lines  = array.new_line()
+var label[] wave_labels = array.new_label()
+var line[]  proj_lines  = array.new_line()
+var label[] proj_labels = array.new_label()
+var label[] ms_labels   = array.new_label()
+
+// v4.3: зоны считаются всегда; галочки показа управляют только цветом
+color col_hidden = color.new(color.white, 100)
+
+// [FIX] Флаги зон — обычные локальные, считаются заново каждый бар ДО удаления боксов
+bool in_bull_fvg = false
+bool in_bear_fvg = false
+bool ce_bull_hit = false
+bool ce_bear_hit = false
+bool in_ob_bull  = false
+bool in_ob_bear  = false
+
+// Структура
+var float sw_high        = na
+var int   sw_high_bar    = na
+var bool  sw_high_broken = true
+var float sw_low         = na
+var int   sw_low_bar     = na
+var bool  sw_low_broken  = true
+var int   ms_trend       = 0
+
+var float last_wave_price = na
+var int   last_wave_bar   = na
+var int   wave_count      = 0
+
+// Позиция
+var float sl_price    = na
+var float tp_price    = na
+var float entry_price = na
+var line  sl_line     = na
+var line  tp_line     = na
+var label sl_lbl      = na
+var label tp_lbl      = na
+var float trail_sl    = na
+var bool  in_long     = false
+var bool  in_short    = false
+var line  trail_line  = na
+var label trail_lbl   = na
+var int   last_sig_bar = na
+var bool  be_moved    = false     // v4.3: стоп уже в безубытке
+var float risk_abs    = na        // размер риска относительно цены сигнального бара
+var float signal_ref_price = na
+varip int   pending_dir  = 0
+varip int   pending_bar  = na
+varip float pending_close = na
+varip float pending_sl    = na
+varip int   fill_bar = na
+varip int   fill_dir = 0
+varip float fill_price = na
+varip float fill_signal_close = na
+varip float fill_sl = na
+
+// =============================================================
+//                      ВЫЧИСЛЕНИЯ
+// =============================================================
+atr_val = ta.atr(atr_len)
+atr_s   = nz(atr_val, ta.tr)
+
+// ─────────────────── KAMA ────────────────────
+f_kama(_src, _len, _fast_sc, _slow_sc) =>
+    fast_alpha = 2.0 / (_fast_sc + 1.0)
+    slow_alpha = 2.0 / (_slow_sc + 1.0)
+    direction  = math.abs(_src - _src[_len])
+    volatility = math.sum(math.abs(_src - _src[1]), _len)
+    er         = volatility != 0 ? direction / volatility : 0.0
+    sc         = math.pow(er * (fast_alpha - slow_alpha) + slow_alpha, 2)
+    var float kama = na
+    kama := nz(kama[1], _src) + sc * (_src - nz(kama[1], _src))
+    kama
+
+kama_fast = f_kama(src, kama_len_fast, kama_fast_sc, kama_slow_sc)
+kama_mid  = f_kama(src, kama_len_mid,  kama_fast_sc, kama_slow_sc)
+kama_slow = f_kama(src, kama_len_slow, kama_fast_sc, kama_slow_sc)
+
+plot(showKAMA ? kama_fast : na, "KAMA Fast", col_kama_fast, 2)
+plot(showKAMA ? kama_mid  : na, "KAMA Mid",  col_kama_mid,  2)
+plot(showKAMA ? kama_slow : na, "KAMA Slow", col_kama_slow, 1)
+
+kama_bull = kama_fast > kama_mid and kama_mid > kama_slow
+kama_bear = kama_fast < kama_mid and kama_mid < kama_slow
+
+// ─────────────────── HTF DAILY BIAS ──────────
+[kd_fast, kd_slow] = request.security(syminfo.tickerid, htf_tf,
+     [f_kama(close, 10, 2, 30)[1], f_kama(close, 50, 2, 30)[1]],
+     lookahead = barmerge.lookahead_off)
+
+htf_bull_bias = kd_fast > kd_slow
+htf_bear_bias = kd_fast < kd_slow
+
+// ─────────────────── АДАПТИВНЫЙ RSI ──────────
+rsi_val    = ta.rsi(src, rsi_len)
+rsi_bb_mid = ta.sma(rsi_val, rsi_bb_len)
+rsi_bb_std = ta.stdev(rsi_val, rsi_bb_len)
+rsi_ob     = rsi_bb_mid + rsi_bb_mult * nz(rsi_bb_std, 10.0)
+rsi_os     = rsi_bb_mid - rsi_bb_mult * nz(rsi_bb_std, 10.0)
+
+rsi_overbought = rsi_val > rsi_ob
+rsi_oversold   = rsi_val < rsi_os
+
+// [FIX] Триггер RSI считается свежим в окне, а не строго на текущем баре
+bars_since_up   = nz(ta.barssince(ta.crossover(rsi_val, rsi_os)),  99999)
+bars_since_down = nz(ta.barssince(ta.crossunder(rsi_val, rsi_ob)), 99999)
+rsi_trig_bull   = bars_since_up   <= rsi_window
+rsi_trig_bear   = bars_since_down <= rsi_window
+
+// ─────────────────── VOLUME DELTA + RVOL ─────
+bar_range = high - low
+buy_vol   = bar_range != 0 ? volume * ((close - low) / bar_range) : volume * 0.5
+sell_vol  = volume - buy_vol
+delta     = buy_vol - sell_vol
+delta_ma  = ta.sma(delta, cvd_len)
+delta_std = ta.stdev(delta, cvd_len)
+delta_z   = nz(delta_std) != 0 ? (delta - nz(delta_ma)) / nz(delta_std) : 0.0
+
+cvd_bull_confirm = delta > 0 and nz(delta_ma) != 0 and delta > math.abs(nz(delta_ma)) * cvd_threshold
+cvd_bear_confirm = delta < 0 and nz(delta_ma) != 0 and math.abs(delta) > math.abs(nz(delta_ma)) * cvd_threshold
+
+vol_ma             = ta.sma(volume, rvol_len)
+rvol               = vol_ma != 0 ? volume / vol_ma : 1.0
+vol_strong_spike   = rvol >= rvol_strong
+vol_moderate_spike = rvol >= rvol_moderate
+
+// ─────────────────── MACD (инфо) ─────────────
+[macd_line, signal_line, _hist] = ta.macd(src, 12, 26, 9)
+macd_bull = macd_line > signal_line
+macd_bear = macd_line < signal_line
+
+// =============================================================
+//         ПУЛЫ ЛИКВИДНОСТИ (текущий ТФ)
+// =============================================================
+ph = ta.pivothigh(high, liq_left, liq_right)
+pl = ta.pivotlow(low,   liq_left, liq_right)
+
+if barstate.isconfirmed
+    if not na(ph)
+        zone = atr_s * liq_zone_atr_mul
+        b = box.new(bar_index - liq_right, ph + zone, bar_index + 20, ph - zone,
+             bgcolor = showLiquidity and not (ql_enabled and ql_hide_legacy) ? col_liq_sell : col_hidden, border_color = showLiquidity and not (ql_enabled and ql_hide_legacy) ? col_bear : col_hidden, border_width = 1)
+        array.push(sellLiqBoxes, b)
+        if array.size(sellLiqBoxes) > liq_max_boxes
+            box.delete(array.shift(sellLiqBoxes))
+    if not na(pl)
+        zone = atr_s * liq_zone_atr_mul
+        b = box.new(bar_index - liq_right, pl + zone, bar_index + 20, pl - zone,
+             bgcolor = showLiquidity and not (ql_enabled and ql_hide_legacy) ? col_liq_buy : col_hidden, border_color = showLiquidity and not (ql_enabled and ql_hide_legacy) ? col_bull : col_hidden, border_width = 1)
+        array.push(buyLiqBoxes, b)
+        if array.size(buyLiqBoxes) > liq_max_boxes
+            box.delete(array.shift(buyLiqBoxes))
+
+if array.size(buyLiqBoxes) > 0
+    for i = array.size(buyLiqBoxes) - 1 to 0
+        bx = array.get(buyLiqBoxes, i)
+        if low <= box.get_bottom(bx)
+            box.delete(bx)
+            array.remove(buyLiqBoxes, i)
+        else
+            if barstate.islast
+                box.set_right(bx, bar_index + 20)
+
+if array.size(sellLiqBoxes) > 0
+    for i = array.size(sellLiqBoxes) - 1 to 0
+        bx = array.get(sellLiqBoxes, i)
+        if high >= box.get_top(bx)
+            box.delete(bx)
+            array.remove(sellLiqBoxes, i)
+        else
+            if barstate.islast
+                box.set_right(bx, bar_index + 20)
+
+// =============================================================
+//          MTF ЛИКВИДНОСТЬ (1H / 4H)
+// =============================================================
+[ph_1h, pl_1h, atr_1h] = request.security(syminfo.tickerid, "60",
+     [ta.pivothigh(high, liq_left, liq_right)[1],
+      ta.pivotlow(low,   liq_left, liq_right)[1],
+      ta.atr(atr_len)[1]],
+     lookahead = barmerge.lookahead_off)
+
+[ph_4h, pl_4h, atr_4h] = request.security(syminfo.tickerid, "240",
+     [ta.pivothigh(high, liq_left, liq_right)[1],
+      ta.pivotlow(low,   liq_left, liq_right)[1],
+      ta.atr(atr_len)[1]],
+     lookahead = barmerge.lookahead_off)
+
+if barstate.isconfirmed
+    if not na(ph_1h) and (na(ph_1h[1]) or ph_1h != ph_1h[1])
+        zone = nz(atr_1h, atr_s) * liq_zone_atr_mul * 1.5
+        b = box.new(bar_index - liq_right, ph_1h + zone, bar_index + 50, ph_1h - zone,
+             bgcolor = showMTFLiq ? col_mtf_sell : col_hidden, border_color = showMTFLiq ? color.new(col_bear, 50) : col_hidden,
+             border_width = 2, border_style = line.style_dashed)
+        array.push(mtf_sell_boxes, b)
+        if array.size(mtf_sell_boxes) > liq_max_boxes
+            box.delete(array.shift(mtf_sell_boxes))
+    if not na(pl_1h) and (na(pl_1h[1]) or pl_1h != pl_1h[1])
+        zone = nz(atr_1h, atr_s) * liq_zone_atr_mul * 1.5
+        b = box.new(bar_index - liq_right, pl_1h + zone, bar_index + 50, pl_1h - zone,
+             bgcolor = showMTFLiq ? col_mtf_buy : col_hidden, border_color = showMTFLiq ? color.new(col_bull, 50) : col_hidden,
+             border_width = 2, border_style = line.style_dashed)
+        array.push(mtf_buy_boxes, b)
+        if array.size(mtf_buy_boxes) > liq_max_boxes
+            box.delete(array.shift(mtf_buy_boxes))
+    if not na(ph_4h) and (na(ph_4h[1]) or ph_4h != ph_4h[1])
+        zone = nz(atr_4h, atr_s) * liq_zone_atr_mul * 1.5
+        b = box.new(bar_index - liq_right, ph_4h + zone, bar_index + 50, ph_4h - zone,
+             bgcolor = showMTFLiq ? col_mtf_sell : col_hidden, border_color = showMTFLiq ? color.new(col_bear, 50) : col_hidden,
+             border_width = 2, border_style = line.style_dashed)
+        array.push(mtf_sell_boxes, b)
+        if array.size(mtf_sell_boxes) > liq_max_boxes
+            box.delete(array.shift(mtf_sell_boxes))
+    if not na(pl_4h) and (na(pl_4h[1]) or pl_4h != pl_4h[1])
+        zone = nz(atr_4h, atr_s) * liq_zone_atr_mul * 1.5
+        b = box.new(bar_index - liq_right, pl_4h + zone, bar_index + 50, pl_4h - zone,
+             bgcolor = showMTFLiq ? col_mtf_buy : col_hidden, border_color = showMTFLiq ? color.new(col_bull, 50) : col_hidden,
+             border_width = 2, border_style = line.style_dashed)
+        array.push(mtf_buy_boxes, b)
+        if array.size(mtf_buy_boxes) > liq_max_boxes
+            box.delete(array.shift(mtf_buy_boxes))
+
+if array.size(mtf_buy_boxes) > 0
+    for i = array.size(mtf_buy_boxes) - 1 to 0
+        bx = array.get(mtf_buy_boxes, i)
+        if low <= box.get_bottom(bx)
+            box.delete(bx)
+            array.remove(mtf_buy_boxes, i)
+        else
+            if barstate.islast
+                box.set_right(bx, bar_index + 50)
+
+if array.size(mtf_sell_boxes) > 0
+    for i = array.size(mtf_sell_boxes) - 1 to 0
+        bx = array.get(mtf_sell_boxes, i)
+        if high >= box.get_top(bx)
+            box.delete(bx)
+            array.remove(mtf_sell_boxes, i)
+        else
+            if barstate.islast
+                box.set_right(bx, bar_index + 50)
+
+// =============================================================
+//         FAIR VALUE GAP   [FIXED]
+// =============================================================
+fvg_bull = low > high[2] and (low - high[2]) > atr_s * fvg_min_atr
+fvg_bear = high < low[2] and (low[2] - high) > atr_s * fvg_min_atr
+
+if barstate.isconfirmed
+    if fvg_bull
+        fb = box.new(bar_index - 2, low, bar_index + fvg_extend, high[2],
+             bgcolor = showFVG ? col_fvg_bull : col_hidden, border_color = showFVG ? color.new(col_bull, 60) : col_hidden, border_width = 1)
+        ceP = math.avg(low, high[2])
+        fl = line.new(bar_index - 2, ceP, bar_index + fvg_extend, ceP,
+             color = showFVG and fvg_showCE ? col_ce : col_hidden, style = line.style_dotted)
+        array.push(fvg_bull_boxes, fb)
+        array.push(fvg_bull_ce,   fl)
+        if array.size(fvg_bull_boxes) > fvg_max
+            box.delete(array.shift(fvg_bull_boxes))
+            line.delete(array.shift(fvg_bull_ce))
+    if fvg_bear
+        fb = box.new(bar_index - 2, low[2], bar_index + fvg_extend, high,
+             bgcolor = showFVG ? col_fvg_bear : col_hidden, border_color = showFVG ? color.new(col_bear, 60) : col_hidden, border_width = 1)
+        ceP = math.avg(low[2], high)
+        fl = line.new(bar_index - 2, ceP, bar_index + fvg_extend, ceP,
+             color = showFVG and fvg_showCE ? col_ce : col_hidden, style = line.style_dotted)
+        array.push(fvg_bear_boxes, fb)
+        array.push(fvg_bear_ce,   fl)
+        if array.size(fvg_bear_boxes) > fvg_max
+            box.delete(array.shift(fvg_bear_boxes))
+            line.delete(array.shift(fvg_bear_ce))
+
+// [FIX] Сначала продлеваем и СЧИТАЕМ ФЛАГИ, только потом удаляем отработанные
+if array.size(fvg_bull_boxes) > 0
+    for i = array.size(fvg_bull_boxes) - 1 to 0
+        bx  = array.get(fvg_bull_boxes, i)
+        ln  = array.get(fvg_bull_ce,    i)
+        top = box.get_top(bx)
+        bot = box.get_bottom(bx)
+        ce  = math.avg(top, bot)
+        if barstate.islast
+            box.set_right(bx, bar_index + fvg_extend)
+        if barstate.islast
+            line.set_x2(ln, bar_index + fvg_extend)
+        if low <= top and high >= bot
+            in_bull_fvg := true
+        if low <= ce
+            ce_bull_hit := true
+        bool dead = fvg_mode == "CE (50%)" ? low <= ce : fvg_mode == "Полное заполнение" ? low <= bot : close < bot
+        if dead and barstate.isconfirmed
+            box.delete(bx)
+            line.delete(ln)
+            array.remove(fvg_bull_boxes, i)
+            array.remove(fvg_bull_ce,    i)
+
+if array.size(fvg_bear_boxes) > 0
+    for i = array.size(fvg_bear_boxes) - 1 to 0
+        bx  = array.get(fvg_bear_boxes, i)
+        ln  = array.get(fvg_bear_ce,    i)
+        top = box.get_top(bx)
+        bot = box.get_bottom(bx)
+        ce  = math.avg(top, bot)
+        if barstate.islast
+            box.set_right(bx, bar_index + fvg_extend)
+        if barstate.islast
+            line.set_x2(ln, bar_index + fvg_extend)
+        if high >= bot and low <= top
+            in_bear_fvg := true
+        if high >= ce
+            ce_bear_hit := true
+        bool dead = fvg_mode == "CE (50%)" ? high >= ce : fvg_mode == "Полное заполнение" ? high >= top : close > top
+        if dead and barstate.isconfirmed
+            box.delete(bx)
+            line.delete(ln)
+            array.remove(fvg_bear_boxes, i)
+            array.remove(fvg_bear_ce,    i)
+
+// =============================================================
+//         ORDER BLOCKS   [FIXED]
+// =============================================================
+bull_impulse  = (close - open) > atr_s * ob_impulse_mult and close > close[1]
+bear_impulse  = (open - close) > atr_s * ob_impulse_mult and close < close[1]
+ob_bull_valid = bull_impulse and open[1] > close[1]
+ob_bear_valid = bear_impulse and close[1] > open[1]
+
+if barstate.isconfirmed
+    if ob_bull_valid
+        ob = box.new(bar_index - 1, open[1], bar_index + ob_extend, close[1],
+             bgcolor = showOB ? col_ob_bull : col_hidden, border_color = showOB ? color.new(col_kama_fast, 40) : col_hidden, border_width = 1)
+        array.push(ob_bull_boxes, ob)
+        if showOB
+            lb = label.new(bar_index - 1, open[1], "OB+",
+                 color = color.new(col_kama_fast, 20), textcolor = color.white,
+                 style = label.style_label_down, size = size.tiny)
+            array.push(ob_labels, lb)
+        if array.size(ob_bull_boxes) > ob_max_boxes
+            box.delete(array.shift(ob_bull_boxes))
+        if array.size(ob_labels) > 30
+            label.delete(array.shift(ob_labels))
+    if ob_bear_valid
+        ob = box.new(bar_index - 1, close[1], bar_index + ob_extend, open[1],
+             bgcolor = showOB ? col_ob_bear : col_hidden, border_color = showOB ? color.new(col_kama_mid, 40) : col_hidden, border_width = 1)
+        array.push(ob_bear_boxes, ob)
+        if showOB
+            lb = label.new(bar_index - 1, open[1], "OB-",
+                 color = color.new(col_kama_mid, 20), textcolor = color.white,
+                 style = label.style_label_up, size = size.tiny)
+            array.push(ob_labels, lb)
+        if array.size(ob_bear_boxes) > ob_max_boxes
+            box.delete(array.shift(ob_bear_boxes))
+        if array.size(ob_labels) > 30
+            label.delete(array.shift(ob_labels))
+
+if array.size(ob_bull_boxes) > 0
+    for i = array.size(ob_bull_boxes) - 1 to 0
+        bx  = array.get(ob_bull_boxes, i)
+        top = box.get_top(bx)
+        bot = box.get_bottom(bx)
+        if barstate.islast
+            box.set_right(bx, bar_index + ob_extend)
+        if low <= top and high >= bot
+            in_ob_bull := true
+        if close < bot and barstate.isconfirmed
+            box.delete(bx)
+            array.remove(ob_bull_boxes, i)
+
+if array.size(ob_bear_boxes) > 0
+    for i = array.size(ob_bear_boxes) - 1 to 0
+        bx  = array.get(ob_bear_boxes, i)
+        top = box.get_top(bx)
+        bot = box.get_bottom(bx)
+        if barstate.islast
+            box.set_right(bx, bar_index + ob_extend)
+        if high >= bot and low <= top
+            in_ob_bear := true
+        if close > top and barstate.isconfirmed
+            box.delete(bx)
+            array.remove(ob_bear_boxes, i)
+
+// =============================================================
+//         СТРУКТУРА: ВОЛНЫ + BOS / ChoCh   [FIXED]
+// =============================================================
+wave_ph = ta.pivothigh(high, wave_piv_left, wave_piv_right)
+wave_pl = ta.pivotlow(low,   wave_piv_left, wave_piv_right)
+
+newPH = not na(wave_ph) and barstate.isconfirmed
+newPL = not na(wave_pl) and barstate.isconfirmed
+
+// [FIX] Свинги перезаписываются последним подтверждённым пивотом,
+// а не накапливают исторический экстремум как в v4.1
+if newPH
+    if (showWaves or showBOS) and not na(last_wave_price) and not na(last_wave_bar)
+        wcol = wave_ph > last_wave_price ? col_bull : col_bear
+        wl = line.new(last_wave_bar, last_wave_price, bar_index - wave_piv_right, wave_ph,
+             color = showWaves ? wcol : color.new(color.white, 100), width = 2)
+        array.push(wave_lines, wl)
+        if array.size(wave_lines) > 40
+            line.delete(array.shift(wave_lines))
+    sw_high        := wave_ph
+    sw_high_bar    := bar_index - wave_piv_right
+    sw_high_broken := false
+    last_wave_price := wave_ph
+    last_wave_bar   := bar_index - wave_piv_right
+    wave_count      += 1
+    if showWaves
+        wlbl = label.new(bar_index - wave_piv_right, wave_ph, str.tostring(wave_count),
+             color = color.new(col_bear, 60), textcolor = color.white,
+             style = label.style_label_down, size = size.tiny)
+        array.push(wave_labels, wlbl)
+        if array.size(wave_labels) > 40
+            label.delete(array.shift(wave_labels))
+
+if newPL
+    if (showWaves or showBOS) and not na(last_wave_price) and not na(last_wave_bar)
+        wcol = wave_pl > last_wave_price ? col_bull : col_bear
+        wl = line.new(last_wave_bar, last_wave_price, bar_index - wave_piv_right, wave_pl,
+             color = showWaves ? wcol : color.new(color.white, 100), width = 2)
+        array.push(wave_lines, wl)
+        if array.size(wave_lines) > 40
+            line.delete(array.shift(wave_lines))
+    sw_low        := wave_pl
+    sw_low_bar    := bar_index - wave_piv_right
+    sw_low_broken := false
+    last_wave_price := wave_pl
+    last_wave_bar   := bar_index - wave_piv_right
+    wave_count      += 1
+    if showWaves
+        wlbl = label.new(bar_index - wave_piv_right, wave_pl, str.tostring(wave_count),
+             color = color.new(col_bull, 60), textcolor = color.white,
+             style = label.style_label_up, size = size.tiny)
+        array.push(wave_labels, wlbl)
+        if array.size(wave_labels) > 40
+            label.delete(array.shift(wave_labels))
+
+brk_ref_up = bos_use_body ? close : high
+brk_ref_dn = bos_use_body ? close : low
+
+brk_up = not na(sw_high) and not sw_high_broken and brk_ref_up > sw_high
+brk_dn = not na(sw_low)  and not sw_low_broken  and brk_ref_dn < sw_low
+
+bos_bull   = brk_up and ms_trend >=  0
+choch_bull = brk_up and ms_trend == -1
+bos_bear   = brk_dn and ms_trend <=  0
+choch_bear = brk_dn and ms_trend ==  1
+
+if barstate.isconfirmed
+    if brk_up
+        if showBOS
+            l = label.new(bar_index, high + atr_s * 0.3, choch_bull ? "ChoCh▲" : "BOS▲",
+                 color = choch_bull ? color.new(#ffeb3b, 20) : color.new(col_bull, 20),
+                 textcolor = choch_bull ? color.black : color.white,
+                 style = label.style_label_down, size = size.tiny)
+            array.push(ms_labels, l)
+            if array.size(ms_labels) > 60
+                label.delete(array.shift(ms_labels))
+        sw_high_broken := true
+        ms_trend       := 1
+    if brk_dn
+        if showBOS
+            l = label.new(bar_index, low - atr_s * 0.3, choch_bear ? "ChoCh▼" : "BOS▼",
+                 color = choch_bear ? color.new(#ffeb3b, 20) : color.new(col_bear, 20),
+                 textcolor = choch_bear ? color.black : color.white,
+                 style = label.style_label_up, size = size.tiny)
+            array.push(ms_labels, l)
+            if array.size(ms_labels) > 60
+                label.delete(array.shift(ms_labels))
+        sw_low_broken := true
+        ms_trend      := -1
+
+// =============================================================
+//          B5 SCORE MODEL — fixed threshold ±5/7
+// Components exactly as the exploratory B_score5 replay:
+// KAMA + HTF + market structure + RSI-BB trigger + proxy CVD
+// + strong RVOL(>=2) with delta direction + FVG/OB. MACD is info only.
+// =============================================================
+int signed_score = 0
+signed_score += kama_bull ? 1 : kama_bear ? -1 : 0
+signed_score += htf_bull_bias ? 1 : htf_bear_bias ? -1 : 0
+signed_score += ms_trend
+signed_score += rsi_trig_bull ? 1 : rsi_trig_bear ? -1 : 0
+signed_score += cvd_bull_confirm ? 1 : cvd_bear_confirm ? -1 : 0
+signed_score += (vol_strong_spike and delta > 0) ? 1 : (vol_strong_spike and delta < 0) ? -1 : 0
+signed_score += (in_ob_bull or in_bull_fvg) ? 1 : (in_ob_bear or in_bear_fvg) ? -1 : 0
+
+// =============================================================
+//                 СИГНАЛЫ BUY / SELL — B5
+// =============================================================
+cooled = na(last_sig_bar) or (bar_index - last_sig_bar) >= cooldown_bars
+
+buy_cond_raw  = signed_score >= 5 and cooled and not in_long and pending_dir == 0
+sell_cond_raw = signed_score <= -5 and cooled and not in_short and pending_dir == 0
+
+// [FIX] всё, что рисуется и меняет состояние — только на закрытом баре, без перерисовки
+buy_signal  = buy_cond_raw  and barstate.isconfirmed
+sell_signal = sell_cond_raw and barstate.isconfirmed
+
+// =============================================================
+//          СТРУКТУРНЫЕ SL / TP
+// =============================================================
+f_clear_sltp() =>
+    if not na(sl_line)
+        line.delete(sl_line)
+    if not na(tp_line)
+        line.delete(tp_line)
+    if not na(sl_lbl)
+        label.delete(sl_lbl)
+    if not na(tp_lbl)
+        label.delete(tp_lbl)
+
+f_nearest_buy_liq() =>
+    float nearest = na
+    if array.size(buyLiqBoxes) > 0
+        for i = 0 to array.size(buyLiqBoxes) - 1
+            bot = box.get_bottom(array.get(buyLiqBoxes, i))
+            if bot < close
+                nearest := na(nearest) ? bot : math.max(nearest, bot)
+    if array.size(mtf_buy_boxes) > 0
+        for i = 0 to array.size(mtf_buy_boxes) - 1
+            bot = box.get_bottom(array.get(mtf_buy_boxes, i))
+            if bot < close
+                nearest := na(nearest) ? bot : math.max(nearest, bot)
+    nearest
+
+f_nearest_sell_liq() =>
+    float nearest = na
+    if array.size(sellLiqBoxes) > 0
+        for i = 0 to array.size(sellLiqBoxes) - 1
+            top = box.get_top(array.get(sellLiqBoxes, i))
+            if top > close
+                nearest := na(nearest) ? top : math.min(nearest, top)
+    if array.size(mtf_sell_boxes) > 0
+        for i = 0 to array.size(mtf_sell_boxes) - 1
+            top = box.get_top(array.get(mtf_sell_boxes, i))
+            if top > close
+                nearest := na(nearest) ? top : math.min(nearest, top)
+    nearest
+
+// Разворот фиксируется на закрытии сигнального бара; условный fill — на следующем open.
+flip_from_short = buy_signal and in_short
+flip_from_long  = sell_signal and in_long
+
+// Сигнал формируется на закрытии; SL рассчитывается по данным этого бара.
+if buy_signal
+    liq_sl  = f_nearest_buy_liq()
+    sl_raw  = not na(liq_sl) ? liq_sl - atr_s * 0.2 : close - atr_s * sl_atr_mult
+    sl_far  = close * (1.0 - sl_max_pct / 100.0)
+    sl_near = close - atr_s * sl_min_atr
+    pending_dir   := 1
+    pending_bar   := bar_index
+    pending_close := close
+    pending_sl    := math.min(math.max(sl_raw, sl_far), sl_near)
+    last_sig_bar  := bar_index
+
+if sell_signal
+    liq_sl  = f_nearest_sell_liq()
+    sl_raw  = not na(liq_sl) ? liq_sl + atr_s * 0.2 : close + atr_s * sl_atr_mult
+    sl_far  = close * (1.0 + sl_max_pct / 100.0)
+    sl_near = close + atr_s * sl_min_atr
+    pending_dir   := -1
+    pending_bar   := bar_index
+    pending_close := close
+    pending_sl    := math.max(math.min(sl_raw, sl_far), sl_near)
+    last_sig_bar  := bar_index
+
+// On the first update of the following bar, latch the open as reference fill.
+// Re-apply primitive state on subsequent realtime updates to survive Pine rollback.
+if pending_dir != 0 and not na(pending_bar) and bar_index > pending_bar and barstate.isnew
+    fill_bar          := bar_index
+    fill_dir          := pending_dir
+    fill_price        := open
+    fill_signal_close := pending_close
+    fill_sl           := pending_sl
+    pending_dir       := 0
+    pending_bar       := na
+    pending_close     := na
+    pending_sl        := na
+
+if fill_dir != 0 and fill_bar == bar_index
+    entry_price      := fill_price
+    signal_ref_price := fill_signal_close
+    sl_price         := fill_sl
+    risk_abs         := math.abs(fill_signal_close - fill_sl)
+    tp_price         := fill_signal_close + fill_dir * risk_abs * tp_rr_ratio
+    be_moved         := false
+    trail_sl         := sl_price
+    in_long          := fill_dir == 1
+    in_short         := fill_dir == -1
+    if showSLTP
+        f_clear_sltp()
+        sl_line := line.new(bar_index, sl_price, bar_index + 20, sl_price,
+             color = col_sl, width = 2, style = line.style_dotted)
+        tp_line := line.new(bar_index, tp_price, bar_index + 20, tp_price,
+             color = col_tp, width = 2, style = line.style_dotted)
+        sl_lbl := label.new(bar_index + 20, sl_price, "SL " + str.tostring(sl_price, format.mintick),
+             color = color.new(col_sl, 20), textcolor = color.white,
+             style = label.style_label_left, size = size.tiny)
+        tp_lbl := label.new(bar_index + 20, tp_price, "TP " + str.tostring(tp_price, format.mintick),
+             color = color.new(col_tp, 20), textcolor = color.white,
+             style = label.style_label_left, size = size.tiny)
+
+plotshape(showSignals and buy_signal  ? low  - atr_s * 0.5 : na,
+     "BUY",  shape.labelup,   location.absolute, col_bull,
+     size = size.normal, text = "BUY",  textcolor = color.white)
+plotshape(showSignals and sell_signal ? high + atr_s * 0.5 : na,
+     "SELL", shape.labeldown, location.absolute, col_bear,
+     size = size.normal, text = "SELL", textcolor = color.white)
+
+// =============================================================
+//         ПОЗИЦИЯ: TRAILING SL + ВЫХОД ПО TP   [FIXED]
+// =============================================================
+if in_long and newPL and not na(trail_sl)
+    new_trail = wave_pl - atr_s * 0.2
+    if new_trail > trail_sl
+        trail_sl := new_trail
+
+if in_short and newPH and not na(trail_sl)
+    new_trail = wave_ph + atr_s * 0.2
+    if new_trail < trail_sl
+        trail_sl := new_trail
+
+// Свеча после сигнала — первая свеча после reference fill на следующем open.
+in_trade_bars = na(last_sig_bar) ? 0 : bar_index - last_sig_bar
+after_entry   = in_trade_bars >= 1
+
+// v4.3: TP1 = 1R → стоп в безубыток (+ издержки)
+tp1_long  = in_long  and after_entry and not na(risk_abs) and high >= signal_ref_price + risk_abs * tp1_rr
+tp1_short = in_short and after_entry and not na(risk_abs) and low  <= signal_ref_price - risk_abs * tp1_rr
+be_now    = false
+if use_be and not be_moved and barstate.isconfirmed
+    if tp1_long
+        be_px = entry_price * (1.0 + be_comm_pct / 100.0)
+        trail_sl := na(trail_sl) ? be_px : math.max(trail_sl, be_px)
+        be_moved := true
+        be_now   := true
+    if tp1_short
+        be_px = entry_price * (1.0 - be_comm_pct / 100.0)
+        trail_sl := na(trail_sl) ? be_px : math.min(trail_sl, be_px)
+        be_moved := true
+        be_now   := true
+
+// v4.3: тайм-стоп
+time_stop_bars = time_stop_h == 0 ? 0 : math.max(1, int(math.round(time_stop_h * 3600.0 / tf_sec)))
+time_out       = time_stop_bars > 0 and (in_long or in_short) and in_trade_bars >= time_stop_bars
+
+stop_ref_long  = exit_on_close ? close : low
+stop_ref_short = exit_on_close ? close : high
+
+sl_hit_long  = in_long  and after_entry and not na(trail_sl) and stop_ref_long  < trail_sl
+sl_hit_short = in_short and after_entry and not na(trail_sl) and stop_ref_short > trail_sl
+tp_hit_long  = in_long  and after_entry and not na(tp_price) and high >= tp_price
+tp_hit_short = in_short and after_entry and not na(tp_price) and low  <= tp_price
+ts_hit_long  = in_long  and time_out
+ts_hit_short = in_short and time_out
+
+exit_long  = (sl_hit_long  or tp_hit_long  or ts_hit_long)  and barstate.isconfirmed
+exit_short = (sl_hit_short or tp_hit_short or ts_hit_short) and barstate.isconfirmed
+
+// v4.3: причина выхода и результат в R — для алерта
+exit_reason = tp_hit_long or tp_hit_short ? "TP" : ts_hit_long or ts_hit_short ? "TIME" : be_moved ? "BE/TSL" : "SL"
+exit_px     = tp_hit_long or tp_hit_short ? tp_price : (sl_hit_long or sl_hit_short) and not exit_on_close ? trail_sl : close
+exit_r      = na(risk_abs) or risk_abs == 0 ? 0.0 : (in_long ? exit_px - entry_price : entry_price - exit_px) / risk_abs
+
+if exit_long
+    in_long  := false
+    trail_sl := na
+    sl_price := na
+    tp_price := na
+    be_moved := false
+
+if exit_short
+    in_short := false
+    trail_sl := na
+    sl_price := na
+    tp_price := na
+    be_moved := false
+
+var float perf_trail_price = na
+var int perf_trail_bar = na
+if showTrailSL and not na(trail_sl)
+    perf_trail_price := trail_sl
+    perf_trail_bar := bar_index
+
+if barstate.islast and showTrailSL and not na(perf_trail_price)
+    if na(trail_line)
+        trail_line := line.new(perf_trail_bar - 1, perf_trail_price, perf_trail_bar + 10, perf_trail_price,
+             color = col_trail_sl, width = 1, style = line.style_dashed)
+    else
+        line.set_xy1(trail_line, perf_trail_bar - 1, perf_trail_price)
+        line.set_xy2(trail_line, perf_trail_bar + 10, perf_trail_price)
+    if na(trail_lbl)
+        trail_lbl := label.new(perf_trail_bar + 10, perf_trail_price, "",
+             color = color.new(col_trail_sl, 20), textcolor = color.white,
+             style = label.style_label_left, size = size.tiny)
+    label.set_xy(trail_lbl, perf_trail_bar + 10, perf_trail_price)
+    label.set_text(trail_lbl, "TSL " + str.tostring(perf_trail_price, format.mintick))
+
+plotshape(showTrailSL and sl_hit_long  and barstate.isconfirmed ? low  - atr_s * 0.3 : na,
+     "SL LONG",  shape.xcross, location.absolute, col_trail_sl, size = size.small)
+plotshape(showTrailSL and sl_hit_short and barstate.isconfirmed ? high + atr_s * 0.3 : na,
+     "SL SHORT", shape.xcross, location.absolute, col_trail_sl, size = size.small)
+plotshape(showSLTP and tp_hit_long  and barstate.isconfirmed ? high + atr_s * 0.3 : na,
+     "TP LONG",  shape.triangledown, location.absolute, col_tp, size = size.tiny)
+plotshape(showSLTP and tp_hit_short and barstate.isconfirmed ? low  - atr_s * 0.3 : na,
+     "TP SHORT", shape.triangleup,   location.absolute, col_tp, size = size.tiny)
+plotshape(showTrailSL and be_now ? (in_long ? low - atr_s * 0.3 : high + atr_s * 0.3) : na,
+     "TP1 → BE", shape.diamond, location.absolute, col_trail_sl, size = size.tiny, text = "BE", textcolor = col_trail_sl)
+plotshape(showTrailSL and (ts_hit_long or ts_hit_short) and barstate.isconfirmed ? close : na,
+     "TIME STOP", shape.circle, location.absolute, color.gray, size = size.tiny, text = "T", textcolor = color.gray)
+
+// =============================================================
+//     ПРОЕКЦИЯ топ-N (по умолчанию выключена)
+// =============================================================
+f_clear_projection() =>
+    while array.size(proj_lines) > 0
+        line.delete(array.pop(proj_lines))
+    while array.size(proj_labels) > 0
+        label.delete(array.pop(proj_labels))
+
+if showProjection and barstate.islast
+    f_clear_projection()
+    float[] cur_pat = array.new_float(ai_pat_eff, 0.0)
+    float cp_origin = nz(close)
+    float cp_mean = 0.0
+    for i = 0 to ai_pat_eff - 1
+        cp_mean += nz(close[i]) - cp_origin
+    cp_mean /= ai_pat_eff
+    float cp_ss = 0.0
+    for i = 0 to ai_pat_eff - 1
+        float dx = (nz(close[i]) - cp_origin) - cp_mean
+        array.set(cur_pat, i, dx)
+        cp_ss += dx * dx
+
+    int N = math.min(ai_top_n, 5)
+    int[] top_idx = array.new_int(N, -1)
+    float[] top_corr = array.new_float(N, -2.0)
+    int max_search = math.min(ai_depth_eff, bar_index - ai_pat_eff - ai_proj_eff)
+
+    if cp_ss > 0 and max_search > ai_pat_eff + ai_proj_eff
+        for i = ai_pat_eff + ai_proj_eff to max_search
+            float origin = nz(close[i])
+            float sy = 0.0
+            float syy = 0.0
+            float sxy = 0.0
+            for j = 0 to ai_pat_eff - 1
+                float dy = nz(close[i + j]) - origin
+                sy += dy
+                syy += dy * dy
+                sxy += array.get(cur_pat, j) * dy
+            float hp_ss = math.max(0.0, syy - sy * sy / ai_pat_eff)
+            if hp_ss > 0
+                float corr = math.max(-1.0, math.min(1.0, sxy / math.sqrt(cp_ss * hp_ss)))
+                float min_c = array.min(top_corr)
+                if corr > min_c
+                    int mp = array.indexof(top_corr, min_c)
+                    array.set(top_corr, mp, corr)
+                    array.set(top_idx, mp, i)
+
+    // Scale is constant for each selected match, not for each forecast step.
+    float[] top_scale = array.new_float(N, 1.0)
+    for n = 0 to N - 1
+        int idx = array.get(top_idx, n)
+        if idx >= 0 and array.get(top_corr, n) >= ai_corr_eff
+            float ha_sum = 0.0
+            for kk = 0 to ai_pat_eff - 2
+                ha_sum += math.abs(nz(close[idx + kk]) - nz(close[idx + kk + 1]))
+            float h_avg = ha_sum / (ai_pat_eff - 1)
+            array.set(top_scale, n, h_avg != 0 ? atr_s / h_avg : 1.0)
+
+    float weight_sum = 0.0
+    for n = 0 to N - 1
+        c = array.get(top_corr, n)
+        if array.get(top_idx, n) >= 0 and c >= ai_corr_eff
+            weight_sum += c
+
+    if weight_sum > 0
+        float prev_price = close
+        for k = 1 to ai_proj_eff
+            float wchange = 0.0
+            for n = 0 to N - 1
+                int   idx2  = array.get(top_idx,  n)
+                float corr2 = array.get(top_corr, n)
+                if idx2 >= 0 and corr2 >= ai_corr_eff and idx2 - k >= 1
+                    float ratio = array.get(top_scale, n)
+                    float hc    = nz(close[idx2 - k]) - nz(close[idx2 - k + 1])
+                    wchange    += hc * ratio * corr2
+            float np = prev_price + wchange / weight_sum
+            pl2 = line.new(bar_index + k - 1, prev_price, bar_index + k, np,
+                 color = col_proj, width = 2, style = line.style_dashed)
+            array.push(proj_lines, pl2)
+            prev_price := np
+        avg_c = weight_sum / N
+        plbl = label.new(bar_index + ai_proj_eff, prev_price,
+             "r̄=" + str.tostring(avg_c, "#.##") + " N=" + str.tostring(N),
+             color = color.new(col_proj, 20), textcolor = color.black,
+             style = label.style_label_left, size = size.small)
+        array.push(proj_labels, plbl)
+
+// =============================================================
+//                      DASHBOARD
+// =============================================================
+var table dash = table.new(position.top_right, 2, 21,
+     bgcolor = color.new(color.black, 15), border_color = color.gray, border_width = 1,
+     frame_color = color.gray, frame_width = 2)
+
+f_cell(row, title, val, bull_c, bear_c) =>
+    tc   = bull_c ? col_bull : bear_c ? col_bear : color.gray
+    icon = bull_c ? " ✅" : bear_c ? " ❌" : " ⚪"
+    table.cell(dash, 0, row, title, text_color = color.white, text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, row, val + icon, text_color = tc, text_size = size.small, text_halign = text.align_right)
+
+if showDashboard and barstate.islast
+    table.cell(dash, 0, 0, "QSM + All-in-One",
+         text_color = col_proj, text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, 0, syminfo.ticker + " " + timeframe.period,
+         text_color = color.white, text_size = size.small, text_halign = text.align_right)
+
+    kama_txt = kama_bull ? "БЫЧИЙ" : kama_bear ? "МЕДВЕЖИЙ" : "НЕЙТРАЛЬНЫЙ"
+    f_cell(1, "KAMA Тренд", kama_txt, kama_bull, kama_bear)
+
+    htf_txt = htf_bull_bias ? "БЫЧИЙ (HTF)" : htf_bear_bias ? "МЕДВЕЖИЙ (HTF)" : "НЕЙТРАЛЬНЫЙ"
+    f_cell(2, "HTF Bias", htf_txt, htf_bull_bias, htf_bear_bias)
+
+    ms_txt = ms_trend == 1 ? "БЫЧЬЯ" : ms_trend == -1 ? "МЕДВЕЖЬЯ" : "НЕ ОПРЕДЕЛЕНА"
+    f_cell(3, "Структура", ms_txt, ms_trend == 1, ms_trend == -1)
+
+    rsi_txt = rsi_overbought ? "ПЕРЕКУПЛЕН" : rsi_oversold ? "ПЕРЕПРОДАН" : "НЕЙТРАЛЬНЫЙ"
+    f_cell(4, "Адапт. RSI", str.tostring(rsi_val, "#.#") + " " + rsi_txt, rsi_trig_bull, rsi_trig_bear)
+
+    delta_txt = delta > 0 ? "ПОКУПАТЕЛИ" : "ПРОДАВЦЫ"
+    f_cell(5, "Volume Delta", delta_txt, delta > 0, delta < 0)
+    f_cell(6, "Delta Z-Score", str.tostring(delta_z, "#.##"), delta_z > 1.5, delta_z < -1.5)
+
+    cvd_txt = cvd_bull_confirm ? "BUY CONFIRM" : cvd_bear_confirm ? "SELL CONFIRM" : "НЕЙТРАЛЬНЫЙ"
+    f_cell(7, "CVD Signal", cvd_txt, cvd_bull_confirm, cvd_bear_confirm)
+
+    macd_txt = macd_bull ? "БЫЧИЙ" : "МЕДВЕЖИЙ"
+    f_cell(8, "MACD (инфо)", macd_txt, macd_bull, macd_bear)
+
+    rvol_txt = vol_strong_spike ? "СИЛЬНЫЙ ×" + str.tostring(rvol, "#.#") :
+               vol_moderate_spike ? "УМЕРЕН. ×" + str.tostring(rvol, "#.#") : "НОРМА"
+    f_cell(9, "RVOL", rvol_txt, vol_strong_spike, false)
+
+    f_cell(10, "ATR", str.tostring(atr_s, format.mintick), false, false)
+
+    fvg_txt = in_bull_fvg ? "В BULL FVG" : in_bear_fvg ? "В BEAR FVG" : "—"
+    f_cell(11, "FVG", fvg_txt, in_bull_fvg, in_bear_fvg)
+
+    ob_txt = in_ob_bull ? "В BULL OB" : in_ob_bear ? "В BEAR OB" : "—"
+    f_cell(12, "Order Block", ob_txt, in_ob_bull, in_ob_bear)
+
+    buy_pools  = array.size(buyLiqBoxes)  + array.size(mtf_buy_boxes)
+    sell_pools = array.size(sellLiqBoxes) + array.size(mtf_sell_boxes)
+    f_cell(13, "Пулы Buy/Sell", str.tostring(buy_pools) + "/" + str.tostring(sell_pools), false, false)
+
+    pos_txt = in_long ? "LONG" : in_short ? "SHORT" : "ВНЕ РЫНКА"
+    f_cell(14, "Позиция", pos_txt, in_long, in_short)
+
+    sl_txt = not na(sl_price) ? str.tostring(sl_price, format.mintick) : "—"
+    tp_txt = not na(tp_price) ? str.tostring(tp_price, format.mintick) : "—"
+    f_cell(15, "Stop Loss", sl_txt, false, false)
+    f_cell(16, "Take Profit", tp_txt, not na(tp_price), false)
+
+    tsl_txt = not na(trail_sl) ? str.tostring(trail_sl, format.mintick) : "—"
+    f_cell(17, "Trailing SL", tsl_txt, false, false)
+
+    // v4.3
+    be_txt = (in_long or in_short) ? (be_moved ? "СТОП В БЕЗУБЫТКЕ" : "ЖДЁМ 1R") : "—"
+    f_cell(18, "TP1 / BE", be_txt, be_moved, false)
+    tb_txt = (in_long or in_short) ? str.tostring(in_trade_bars) + " бар" + (time_stop_bars > 0 ? " / " + str.tostring(time_stop_bars) : "") : "—"
+    f_cell(19, "В сделке", tb_txt, false, time_stop_bars > 0 and in_trade_bars >= time_stop_bars * 0.8 and (in_long or in_short))
+
+    score_txt = str.tostring(signed_score) + "/7"
+    verdict = signed_score >= 5 ? "B5 BUY" :
+              signed_score <= -5 ? "B5 SELL" : "WAIT"
+    score_col = signed_score >= 5 ? col_bull : signed_score <= -5 ? col_bear : color.gray
+
+    table.cell(dash, 0, 20, "ВЕРДИКТ",
+         text_color = col_proj, text_size = size.normal, text_halign = text.align_left)
+    table.cell(dash, 1, 20, verdict + " (" + score_txt + ")",
+         text_color = score_col, text_size = size.normal, text_halign = text.align_right)
+
+// =============================================================
+//                     АЛЕРТЫ
+// =============================================================
+alertcondition(buy_signal,  "QSM BUY Signal",  "QSM B5: BUY → {{ticker}} @ {{close}}")
+alertcondition(sell_signal, "QSM SELL Signal", "QSM B5: SELL → {{ticker}} @ {{close}}")
+alertcondition(exit_long,   "QSM Exit Long",   "QSM B5: EXIT LONG {{ticker}} @ {{close}}")
+alertcondition(exit_short,  "QSM Exit Short",  "QSM B5: EXIT SHORT {{ticker}} @ {{close}}")
+alertcondition(choch_bull and barstate.isconfirmed, "QSM ChoCh Bull", "QSM B5: ChoCh BULL {{ticker}}")
+alertcondition(choch_bear and barstate.isconfirmed, "QSM ChoCh Bear", "QSM B5: ChoCh BEAR {{ticker}}")
+alertcondition(bos_bull   and barstate.isconfirmed, "QSM BOS Bull",   "QSM B5: BOS BULL {{ticker}}")
+alertcondition(bos_bear   and barstate.isconfirmed, "QSM BOS Bear",   "QSM B5: BOS BEAR {{ticker}}")
+alertcondition(vol_strong_spike and barstate.isconfirmed, "QSM Volume Spike", "QSM B5: RVOL спайк {{ticker}}")
+alertcondition(be_now, "QSM TP1 → BE", "QSM B5: TP1 достигнут, стоп в безубытке {{ticker}}")
+
+// v4.3: динамические сообщения (алерт «Any alert() function call»)
+f_px(p) => str.tostring(p, format.mintick)
+if use_alerts and barstate.isconfirmed
+    if buy_signal or sell_signal
+        string dir  = buy_signal ? "BUY" : "SELL"
+        float sig_risk = math.abs(close - pending_sl)
+        float sig_tp1  = close + (buy_signal ? 1 : -1) * sig_risk * tp1_rr
+        float sig_tp2  = close + (buy_signal ? 1 : -1) * sig_risk * tp_rr_ratio
+        float slp      = close != 0 ? sig_risk / close * 100.0 : 0.0
+        string flip = (flip_from_short or flip_from_long) ? " | РАЗВОРОТ" : ""
+        alert("QSM B5 " + dir + " " + syminfo.ticker + " " + timeframe.period +
+             "\nСигнал close " + f_px(close) + " | следующий open — reference entry" +
+             "\nSL " + f_px(pending_sl) + " (" + str.tostring(slp, "#.##") + "%)" +
+             "\nTP1 " + f_px(sig_tp1) + " (" + str.tostring(tp1_rr, "#.#") + "R → BE) | TP2 " + f_px(sig_tp2) + " (" + str.tostring(tp_rr_ratio, "#.#") + "R)" +
+             "\nScore " + str.tostring(signed_score) + "/7 | HTF " + (htf_bull_bias ? "↑" : htf_bear_bias ? "↓" : "→") + " | RVOL ×" + str.tostring(rvol, "#.#") + flip,
+             alert.freq_once_per_bar_close)
+    if (exit_long or exit_short) and not (buy_signal or sell_signal)
+        alert("QSM B5 EXIT " + (exit_long ? "LONG" : "SHORT") + " " + syminfo.ticker + " " + timeframe.period +
+             " | " + exit_reason + " @ " + f_px(exit_px) + " | " + (exit_r >= 0 ? "+" : "") + str.tostring(exit_r, "#.##") + "R",
+             alert.freq_once_per_bar_close)
+    if be_now
+        alert("QSM B5 " + syminfo.ticker + ": TP1 достигнут, стоп → безубыток " + f_px(trail_sl), alert.freq_once_per_bar_close)
+
+// =============================================================
+//                  ФОНОВАЯ ПОДСВЕТКА
+// =============================================================
+bgcolor(buy_signal ? color.new(col_bull, 92) : sell_signal ? color.new(col_bear, 92) : na, title = "Сигнальный фон")
+barcolor(kama_bull ? col_bull : kama_bear ? col_bear : color.gray, title = "KAMA Bar Color")
+
+// =====================================================================
+// ДОБАВЛЕННЫЕ МОДУЛИ ИЗ ALL-IN-ONE
+// EMA, отдельные трендовые линии, HH/HL + ZigZag, авто-Fibonacci,
+// классические RSI-метки и engulfing-зоны (отдельно от QSM OB).
+// =====================================================================
+
+// ─────────────────── EMA ────────────────────
+aio_ema_group = "═══ All-in-One: EMA ═══"
+aio_show_emas = input.bool(true, "EMA 21 и EMA 50", group = aio_ema_group)
+aio_show_daily_ema = input.bool(true, "Дневная EMA 200", group = aio_ema_group)
+aio_ema21 = ta.ema(close, 21)
+aio_ema50 = ta.ema(close, 50)
+aio_daily_ema200 = request.security(syminfo.tickerid, "D", ta.ema(close, 200), lookahead = barmerge.lookahead_off)
+plot(aio_show_emas ? aio_ema21 : na, title = "AIO EMA 21", color = color.blue, linewidth = 1)
+plot(aio_show_emas ? aio_ema50 : na, title = "AIO EMA 50", color = color.purple, linewidth = 2)
+plot(aio_show_daily_ema ? aio_daily_ema200 : na, title = "AIO Daily EMA 200", color = color.orange, linewidth = 3)
+
+// ─────────────────── TREND LINES ────────────
+aio_tl_group = "═══ All-in-One: Trend Lines ═══"
+aio_show_tl = input.bool(true, "Рисовать трендовые линии", group = aio_tl_group)
+aio_tl_left = input.int(10, "Pivot Left", minval = 2, maxval = 30, group = aio_tl_group)
+aio_tl_right = input.int(10, "Pivot Right", minval = 2, maxval = 30, group = aio_tl_group)
+aio_tl_max = input.int(3, "Макс. линий на сторону", minval = 1, maxval = 10, group = aio_tl_group)
+aio_tl_ph = ta.pivothigh(high, aio_tl_left, aio_tl_right)
+aio_tl_pl = ta.pivotlow(low, aio_tl_left, aio_tl_right)
+var line[] aio_high_lines = array.new_line()
+var line[] aio_low_lines = array.new_line()
+var float aio_prev_tl_high = na
+var int aio_prev_tl_high_idx = na
+var float aio_prev_tl_low = na
+var int aio_prev_tl_low_idx = na
+if aio_show_tl and not na(aio_tl_ph)
+    int aio_cur_hi_idx = bar_index - aio_tl_right
+    if not na(aio_prev_tl_high)
+        line aio_new_hi_line = line.new(aio_prev_tl_high_idx, aio_prev_tl_high, aio_cur_hi_idx, aio_tl_ph, extend = extend.right, color = color.red, width = 1)
+        array.push(aio_high_lines, aio_new_hi_line)
+        if array.size(aio_high_lines) > aio_tl_max
+            line.delete(array.shift(aio_high_lines))
+    aio_prev_tl_high := aio_tl_ph
+    aio_prev_tl_high_idx := aio_cur_hi_idx
+if aio_show_tl and not na(aio_tl_pl)
+    int aio_cur_lo_idx = bar_index - aio_tl_right
+    if not na(aio_prev_tl_low)
+        line aio_new_lo_line = line.new(aio_prev_tl_low_idx, aio_prev_tl_low, aio_cur_lo_idx, aio_tl_pl, extend = extend.right, color = color.green, width = 1)
+        array.push(aio_low_lines, aio_new_lo_line)
+        if array.size(aio_low_lines) > aio_tl_max
+            line.delete(array.shift(aio_low_lines))
+    aio_prev_tl_low := aio_tl_pl
+    aio_prev_tl_low_idx := aio_cur_lo_idx
+
+// ─────────────────── HH/HL + ZIGZAG ─────────
+aio_wave_group = "═══ All-in-One: HH/HL + ZigZag ═══"
+aio_show_wave_lines = input.bool(true, "Рисовать ZigZag", group = aio_wave_group)
+aio_show_structure = input.bool(true, "Подписи HH/LH/HL/LL", group = aio_wave_group)
+aio_wave_len = input.int(10, "Длина Pivot", minval = 2, maxval = 50, group = aio_wave_group)
+aio_wave_ph = ta.pivothigh(high, aio_wave_len, aio_wave_len)
+aio_wave_pl = ta.pivotlow(low, aio_wave_len, aio_wave_len)
+var float aio_last_ph = na
+var float aio_last_pl = na
+var int aio_last_ph_idx = na
+var int aio_last_pl_idx = na
+var float aio_last_swing_price = na
+var int aio_last_swing_idx = na
+var line[] aio_wave_lines = array.new_line()
+var label[] aio_wave_labels = array.new_label()
+if not na(aio_wave_ph) and barstate.isconfirmed
+    int aio_idx = bar_index - aio_wave_len
+    if aio_show_wave_lines and not na(aio_last_swing_price) and not na(aio_last_swing_idx)
+        line aio_wl = line.new(aio_last_swing_idx, aio_last_swing_price, aio_idx, aio_wave_ph, color = color.gray, style = line.style_dotted)
+        array.push(aio_wave_lines, aio_wl)
+        if array.size(aio_wave_lines) > 80
+            line.delete(array.shift(aio_wave_lines))
+    if aio_show_structure and not na(aio_last_ph)
+        string aio_high_tag = aio_wave_ph > aio_last_ph ? "HH" : "LH"
+        label aio_hlbl = label.new(aio_idx, aio_wave_ph, aio_high_tag, style = label.style_label_down, color = color.new(color.red, 80), textcolor = color.red, size = size.tiny)
+        array.push(aio_wave_labels, aio_hlbl)
+        if array.size(aio_wave_labels) > 80
+            label.delete(array.shift(aio_wave_labels))
+    aio_last_ph := aio_wave_ph
+    aio_last_ph_idx := aio_idx
+    aio_last_swing_price := aio_wave_ph
+    aio_last_swing_idx := aio_idx
+if not na(aio_wave_pl) and barstate.isconfirmed
+    int aio_idx = bar_index - aio_wave_len
+    if aio_show_wave_lines and not na(aio_last_swing_price) and not na(aio_last_swing_idx)
+        line aio_wl = line.new(aio_last_swing_idx, aio_last_swing_price, aio_idx, aio_wave_pl, color = color.gray, style = line.style_dotted)
+        array.push(aio_wave_lines, aio_wl)
+        if array.size(aio_wave_lines) > 80
+            line.delete(array.shift(aio_wave_lines))
+    if aio_show_structure and not na(aio_last_pl)
+        string aio_low_tag = aio_wave_pl < aio_last_pl ? "LL" : "HL"
+        label aio_llbl = label.new(aio_idx, aio_wave_pl, aio_low_tag, style = label.style_label_up, color = color.new(color.green, 80), textcolor = color.green, size = size.tiny)
+        array.push(aio_wave_labels, aio_llbl)
+        if array.size(aio_wave_labels) > 80
+            label.delete(array.shift(aio_wave_labels))
+    aio_last_pl := aio_wave_pl
+    aio_last_pl_idx := aio_idx
+    aio_last_swing_price := aio_wave_pl
+    aio_last_swing_idx := aio_idx
+
+// ─────────────────── AUTO FIBONACCI ─────────
+aio_fib_group = "═══ All-in-One: Auto Fibonacci ═══"
+aio_show_fib = input.bool(true, "Показывать Фибо последней волны", group = aio_fib_group)
+var line[] aio_fib_lines = array.new_line()
+if barstate.islast
+    while array.size(aio_fib_lines) > 0
+        line.delete(array.pop(aio_fib_lines))
+    if aio_show_fib and not na(aio_last_ph_idx) and not na(aio_last_pl_idx)
+        float aio_f_start = aio_last_pl_idx > aio_last_ph_idx ? aio_last_ph : aio_last_pl
+        float aio_f_end = aio_last_pl_idx > aio_last_ph_idx ? aio_last_pl : aio_last_ph
+        float aio_f_diff = aio_f_end - aio_f_start
+        float[] aio_levels = array.from(0.0, 0.382, 0.5, 0.618, 0.786, 1.0)
+        color[] aio_colors = array.from(color.gray, color.yellow, color.orange, color.yellow, color.blue, color.gray)
+        for aio_i = 0 to 5
+            float aio_level = array.get(aio_levels, aio_i)
+            float aio_price = aio_f_end - aio_f_diff * aio_level
+            line aio_fl = line.new(math.max(0, bar_index - 15), aio_price, bar_index + 5, aio_price, color = array.get(aio_colors, aio_i), width = 1)
+            array.push(aio_fib_lines, aio_fl)
+
+// ─────────────────── CLASSIC RSI MARKERS ────
+aio_rsi_group = "═══ All-in-One: RSI markers ═══"
+aio_show_rsi_marks = input.bool(true, "Метки RSI <30 / >70", group = aio_rsi_group)
+aio_rsi_len = input.int(14, "Период RSI", minval = 2, maxval = 50, group = aio_rsi_group)
+aio_rsi_value = ta.rsi(close, aio_rsi_len)
+plotshape(aio_show_rsi_marks and aio_rsi_value < 30, title = "AIO RSI Oversold", style = shape.triangleup, location = location.belowbar, color = color.green, size = size.tiny)
+plotshape(aio_show_rsi_marks and aio_rsi_value > 70, title = "AIO RSI Overbought", style = shape.triangledown, location = location.abovebar, color = color.red, size = size.tiny)
+
+// ─────────────────── ENGULFING ORDER BLOCKS ─
+aio_ob_group = "═══ All-in-One: Engulfing OB ═══"
+aio_show_engulf_ob = input.bool(true, "Показывать engulfing-зоны", group = aio_ob_group,
+     tooltip = "Отдельный упрощённый тип OB по поглощению; не заменяет импульсные QSM Order Blocks.")
+aio_engulf_extend = input.int(5, "Продление зоны, баров", minval = 1, maxval = 100, group = aio_ob_group)
+var box[] aio_engulf_boxes = array.new_box()
+if aio_show_engulf_ob and barstate.isconfirmed and bar_index > 0
+    bool aio_bull_engulf = open[1] > close[1] and close > open and close > high[1]
+    bool aio_bear_engulf = open[1] < close[1] and close < open and close < low[1]
+    if aio_bull_engulf
+        box aio_box = box.new(bar_index[1], high[1], bar_index + aio_engulf_extend, low[1], border_color = color.green, bgcolor = color.new(color.green, 85))
+        array.push(aio_engulf_boxes, aio_box)
+    if aio_bear_engulf
+        box aio_box = box.new(bar_index[1], high[1], bar_index + aio_engulf_extend, low[1], border_color = color.red, bgcolor = color.new(color.red, 85))
+        array.push(aio_engulf_boxes, aio_box)
+    if array.size(aio_engulf_boxes) > 8
+        box.delete(array.shift(aio_engulf_boxes))
+
+
+// =====================================================================
+// QSM STRUCTURAL LIQUIDITY v1.0 — informational, CURRENT CHART TF only.
+// Price-structure hypotheses, NOT order-book/stop-order measurements.
+// Does not read/write the original liquidity arrays, signals or SL/TP.
+// States: 0 untouched, 1 touched, 2 sweep, 3 break, 4 taken (close = level).
+// All detection/state changes occur on confirmed closes. Drawing starts
+// at detection, never backdated to the pivot. Original pivot time is stored.
+// =====================================================================
+type QLPool
+    bool upper
+    float level
+    float anchor
+    float width
+    float tolerance
+    int members
+    int pivotBar
+    int pivotTime
+    int lastPivotBar
+    int lastPivotTime
+    int detectedBar
+    int detectedTime
+    int state
+    int endedBar
+    box area
+    label tag
+
+var array<QLPool> ql_pools = array.new<QLPool>()
+
+f_ql_clear(QLPool p) =>
+    if not na(p.area)
+        box.delete(p.area)
+        p.area := na
+    if not na(p.tag)
+        label.delete(p.tag)
+        p.tag := na
+
+f_ql_remove(int i) =>
+    QLPool p = array.get(ql_pools, i)
+    f_ql_clear(p)
+    array.remove(ql_pools, i)
+
+// Fixed first-pivot anchor prevents EQ clusters drifting by chained matches.
+// Level is the outermost confirmed extreme, not an average of stop locations.
+f_ql_add(bool upper, float price, float width, float tolerance, bool preTouched) =>
+    int match = -1
+    float best = na
+    if array.size(ql_pools) > 0
+        for i = 0 to array.size(ql_pools) - 1
+            QLPool p = array.get(ql_pools, i)
+            float d = math.abs(price - p.anchor)
+            if p.upper == upper and p.state < 2 and p.lastPivotBar != bar_index - liq_right
+                if d <= math.min(p.tolerance, tolerance) and (na(best) or d < best)
+                    match := i
+                    best := d
+    bool merged = match >= 0
+    if merged
+        QLPool p = array.get(ql_pools, match)
+        p.level := upper ? math.max(p.level, price) : math.min(p.level, price)
+        p.members += 1
+        p.lastPivotBar := bar_index - liq_right
+        p.lastPivotTime := time[liq_right]
+        // A retest/EQ never resets age or makes a touched pool NEW again.
+        // Candidate ATR width may differ from this pool's retained width.
+        // Recheck against the actual merged geometry, not candidate geometry.
+        bool mergedTouched = false
+        for k = 0 to liq_right - 1
+            mergedTouched := mergedTouched or (high[k] >= p.level - p.width and low[k] <= p.level + p.width)
+        if mergedTouched
+            p.state := 1
+    else
+        QLPool p = QLPool.new(upper, price, price, width, tolerance, 1,
+             bar_index - liq_right, time[liq_right], bar_index - liq_right, time[liq_right],
+             bar_index, time_close, preTouched ? 1 : 0, na, na, na)
+        array.push(ql_pools, p)
+    merged
+
+f_ql_text(QLPool p) =>
+    string side = p.upper ? "BSL" : "SSL"
+    string eq = p.members > 1 ? (p.upper ? " EQH" : " EQL") + " x" + str.tostring(p.members) : ""
+    string status = p.state == 2 ? "SWEEP" : p.state == 3 ? "BREAK" : p.state == 4 ? "TAKEN" : p.state == 1 ? "TOUCHED" : bar_index - p.detectedBar < ql_fresh_bars ? "NEW" : "ACTIVE"
+    side + eq + " | " + status + " | " + str.tostring(p.level, format.mintick)
+
+bool ql_ev_new = false
+bool ql_ev_eq = false
+bool ql_ev_touch = false
+bool ql_ev_sweep = false
+bool ql_ev_break = false
+bool ql_ev_taken = false
+
+// Evaluate recent history EVERY bar, not only when a pivot appears.
+float ql_since_high = ta.highest(high, liq_right)
+float ql_since_low = ta.lowest(low, liq_right)
+float ql_atr = nz(atr_s[liq_right], nz(atr_s, syminfo.mintick))
+float ql_width = math.max(syminfo.mintick, ql_atr * ql_width_atr)
+float ql_tolerance = math.max(syminfo.mintick, ql_atr * ql_eq_atr)
+
+if ql_enabled and barstate.isconfirmed
+    // Existing pools first: a consumed pool cannot be revived by a new pivot.
+    if array.size(ql_pools) > 0
+        for i = array.size(ql_pools) - 1 to 0
+            QLPool p = array.get(ql_pools, i)
+            bool expired = bar_index - p.detectedBar > ql_max_age
+            bool oldEnd = p.state >= 2 and bar_index - p.endedBar > ql_history_bars
+            if expired or oldEnd or (p.state >= 2 and not ql_keep_history)
+                f_ql_remove(i)
+            else if p.state < 2
+                bool crossed = p.upper ? high > p.level : low < p.level
+                bool closedBeyond = p.upper ? close > p.level : close < p.level
+                bool returned = p.upper ? close < p.level : close > p.level
+                bool overlaps = high >= p.level - p.width and low <= p.level + p.width
+                if overlaps and p.state == 0
+                    p.state := 1
+                    ql_ev_touch := true
+                if crossed or closedBeyond
+                    p.state := closedBeyond ? 3 : returned ? 2 : 4
+                    p.endedBar := bar_index
+                    ql_ev_sweep := ql_ev_sweep or p.state == 2
+                    ql_ev_break := ql_ev_break or p.state == 3
+                    ql_ev_taken := ql_ev_taken or p.state == 4
+
+    // Reject pivots already exceeded during the right-hand confirmation lag.
+    // Overlap during that lag is remembered: such a pool is not called NEW.
+    if not na(ph) and ql_since_high <= ph
+        bool touched = false
+        for k = 0 to liq_right - 1
+            touched := touched or (high[k] >= ph - ql_width and low[k] <= ph + ql_width)
+        bool merged = f_ql_add(true, ph, ql_width, ql_tolerance, touched)
+        ql_ev_new := ql_ev_new or not merged
+        ql_ev_eq := ql_ev_eq or merged
+    if not na(pl) and ql_since_low >= pl
+        bool touched = false
+        for k = 0 to liq_right - 1
+            touched := touched or (high[k] >= pl - ql_width and low[k] <= pl + ql_width)
+        bool merged = f_ql_add(false, pl, ql_width, ql_tolerance, touched)
+        ql_ev_new := ql_ev_new or not merged
+        ql_ev_eq := ql_ev_eq or merged
+
+    // Bound memory per side. Remove oldest terminal pools first, then oldest
+    // active ones. Hidden active pools are still monitored until age/cap expiry.
+    if ql_ev_new
+        for side = 0 to 1
+            bool upper = side == 0
+            int count = 0
+            if array.size(ql_pools) > 0
+                for i = 0 to array.size(ql_pools) - 1
+                    QLPool p = array.get(ql_pools, i)
+                    if p.upper == upper
+                        count += 1
+            while count > ql_track_per_side
+                int candidate = -1
+                for i = 0 to array.size(ql_pools) - 1
+                    QLPool p = array.get(ql_pools, i)
+                    if p.upper == upper and p.state >= 2 and candidate == -1
+                        candidate := i
+                if candidate == -1
+                    for i = 0 to array.size(ql_pools) - 1
+                        QLPool p = array.get(ql_pools, i)
+                        if p.upper == upper and candidate == -1
+                            candidate := i
+                if candidate >= 0
+                    f_ql_remove(candidate)
+                count -= 1
+
+// Rank only on the last chart bar; don't allocate a box for every pivot.
+// Intrabar redraw never mutates lifecycle state. Historical terminal labels
+// are anchored to the actual event bar, active tags to the current bar.
+if ql_enabled and barstate.islast and array.size(ql_pools) > 0
+    int historyShown = 0
+    for i = array.size(ql_pools) - 1 to 0
+        QLPool p = array.get(ql_pools, i)
+        bool active = p.state < 2
+        bool onSide = p.upper ? p.level >= close : p.level <= close
+        int rank = 0
+        if active and onSide
+            for j = 0 to array.size(ql_pools) - 1
+                QLPool other = array.get(ql_pools, j)
+                bool otherSide = other.upper ? other.level >= close : other.level <= close
+                float d = math.abs(p.level - close)
+                float od = math.abs(other.level - close)
+                if other.upper == p.upper and other.state < 2 and otherSide
+                    if od < d or (od == d and j > i)
+                        rank += 1
+        bool visible = active ? onSide and rank < ql_show_per_side : ql_keep_history and historyShown < ql_history_max
+        if not active and visible
+            historyShown += 1
+        if not visible
+            f_ql_clear(p)
+        else
+            color base = p.state == 2 ? ql_col_sweep : p.state >= 3 ? color.gray : p.upper ? ql_col_bsl : ql_col_ssl
+            color bg = color.new(base, active ? 91 : 96)
+            color edge = color.new(base, active ? 35 : 75)
+            int right = active ? bar_index + ql_extend : p.endedBar
+            int tagBar = active ? bar_index : p.endedBar
+            if na(p.area)
+                p.area := box.new(p.detectedBar, p.level + p.width, right, p.level - p.width,
+                     xloc = xloc.bar_index, bgcolor = bg, border_color = edge)
+            box.set_lefttop(p.area, p.detectedBar, p.level + p.width)
+            box.set_rightbottom(p.area, right, p.level - p.width)
+            box.set_bgcolor(p.area, bg)
+            box.set_border_color(p.area, edge)
+            box.set_border_style(p.area, p.members > 1 ? line.style_solid : line.style_dashed)
+            if na(p.tag)
+                p.tag := label.new(tagBar, p.level, "", xloc = xloc.bar_index,
+                     style = label.style_label_left, size = size.small)
+            label.set_xy(p.tag, tagBar, p.level)
+            label.set_text(p.tag, f_ql_text(p))
+            label.set_color(p.tag, color.new(base, active ? 15 : 65))
+            label.set_textcolor(p.tag, color.white)
+            string tip = "Предполагаемая ликвидность по структуре цены; не данные стакана.\nТФ: " + timeframe.period
+            tip += "\nПервый экстремум (UTC): " + str.format_time(p.pivotTime, "yyyy-MM-dd HH:mm", "UTC")
+            tip += "\nПоследний экстремум (UTC): " + str.format_time(p.lastPivotTime, "yyyy-MM-dd HH:mm", "UTC")
+            tip += "\nПервое обнаружение, закрытие (UTC): " + str.format_time(p.detectedTime, "yyyy-MM-dd HH:mm", "UTC")
+            tip += "\nПодтверждение: " + str.tostring(liq_right) + " баров справа. Возраст: " + str.tostring(bar_index - p.detectedBar) + " баров."
+            tip += "\nNEW = подтверждён недавно и пока не касались зоны. EQ не обновляет возраст."
+            tip += "\nSWEEP = выход за уровень и закрытие обратно на той же свече. BREAK = закрытие за уровнем."
+            label.set_tooltip(p.tag, tip)
+
+// Separate selectable conditions; original dynamic trading alerts unchanged.
+alertcondition(ql_enabled and ql_ev_new, "QSM Liq: detected", "QSM: новый подтвержденный структурный пул (может быть уже TOUCHED) {{ticker}} {{interval}} @ {{close}}")
+alertcondition(ql_enabled and ql_ev_eq, "QSM Liq: EQH / EQL", "QSM: подтверждено объединение EQH/EQL {{ticker}} {{interval}} @ {{close}}")
+alertcondition(ql_enabled and ql_ev_touch, "QSM Liq: first touch", "QSM: первое касание активной зоны {{ticker}} {{interval}} @ {{close}}")
+alertcondition(ql_enabled and ql_ev_sweep, "QSM Liq: SWEEP", "QSM: выход за уровень с возвратом на закрытии той же свечи {{ticker}} {{interval}} @ {{close}}")
+alertcondition(ql_enabled and ql_ev_break, "QSM Liq: BREAK", "QSM: закрытие за структурным уровнем {{ticker}} {{interval}} @ {{close}}")
+alertcondition(ql_enabled and ql_ev_taken, "QSM Liq: TAKEN", "QSM: уровень пройден, закрытие точно на уровне {{ticker}} {{interval}} @ {{close}}")

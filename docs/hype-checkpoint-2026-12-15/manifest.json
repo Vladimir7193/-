@@ -1,0 +1,52 @@
+[
+  {
+    "path": "CONTINUE-HYPE-RU.md",
+    "sha256": "50e94b1b9b54c145972c3e4e99090734495d629981ecdfdebbf33ed1549bcf36",
+    "bytes": 7286
+  },
+  {
+    "path": "pine-source-findings-2026-12-15.md",
+    "sha256": "496f0a308f89e9be67a066dfe00092d439faf0e34f29dcfb7101efbbc41e2806",
+    "bytes": 10897
+  },
+  {
+    "path": "hype-15m-example-2026-12-15.md",
+    "sha256": "a3617dcab979fc3b4df0771daf39cb177e510650ac2ded91e0366586639145fd",
+    "bytes": 4216
+  },
+  {
+    "path": "sources/quantitative-smart.pine.txt",
+    "sha256": "5328da5a070a16a02cb79a34758d8442ae9dedd973ad956ac13e7dcc60fc3ea0",
+    "bytes": 91439
+  },
+  {
+    "path": "sources/wave-indicator.pine.txt",
+    "sha256": "3945ce1d3fc2a273092802cfd63ee50ef9054997dedcb03b6146d07f9b5be85f",
+    "bytes": 49838
+  },
+  {
+    "path": "research/lesson-scrape-response.txt",
+    "sha256": "ad7f29534ca286bf9aeea2dabe7befe91e5e080bce569461fbddab647cc63c97",
+    "bytes": 30880
+  },
+  {
+    "path": "research/lesson-lines-1-240.txt",
+    "sha256": "45f2092651a996121de5b8d5618d16ce8c3bf525ce4775e6e4b2c1847e14e2b9",
+    "bytes": 39971
+  },
+  {
+    "path": "research/channel-video-lines-391-720.txt",
+    "sha256": "16f646f7ed3e3592957e8e790a47d2dd96a3aeeaf53bca03cc7e219ceea64d1f",
+    "bytes": 24934
+  },
+  {
+    "path": "research/lesson-lines-721-986.txt",
+    "sha256": "c15b88bdc801cf3f6f5a9c1beb30449063b647f01971d96274df8a1b064b034e",
+    "bytes": 46811
+  },
+  {
+    "path": "research/lesson-lines-481-720.txt",
+    "sha256": "ac6e5f6632b874e815b4e3810c023730c63e6cc8758bc5750edd7115f033972c",
+    "bytes": 42754
+  }
+]
