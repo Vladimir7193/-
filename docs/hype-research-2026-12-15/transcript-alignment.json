@@ -1,0 +1,20 @@
+[
+  {
+    "file": "lesson-lines-1-240.txt",
+    "tested_long_lines": 220,
+    "exact_normalized_match": 220,
+    "nonmatching_line_numbers": []
+  },
+  {
+    "file": "lesson-lines-481-720.txt",
+    "tested_long_lines": 240,
+    "exact_normalized_match": 240,
+    "nonmatching_line_numbers": []
+  },
+  {
+    "file": "lesson-lines-721-986.txt",
+    "tested_long_lines": 266,
+    "exact_normalized_match": 266,
+    "nonmatching_line_numbers": []
+  }
+]

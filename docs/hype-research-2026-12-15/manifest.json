@@ -1,0 +1,51 @@
+{
+  "baseline_sha": "c159add28c8c797dc0288bb3c743222e1cbe4a07",
+  "binary_image_included": false,
+  "files": [
+    {
+      "path": "CHECKPOINT-STATUS-RU.md",
+      "bytes": 1890,
+      "sha256": "39b444e6fb5a603a46e86bb6462d9104fb6ca1d423b164070f5846fd97dca58d"
+    },
+    {
+      "path": "CONTINUE-HYPE-RU.md",
+      "bytes": 9447,
+      "sha256": "7844de2db57299ba8230ef2ef21c935322e0291e983384183e5f7fd0ea0dfae3"
+    },
+    {
+      "path": "EVIDENCE-MATRIX-RU.md",
+      "bytes": 10835,
+      "sha256": "05fe497b3dc2cde590b615dfbe88fada6f0066d2e0b94e234b71b634a6ef27e5"
+    },
+    {
+      "path": "ONE-PROPOSAL-RU.md",
+      "bytes": 6146,
+      "sha256": "83113df9d07661e1f2da71cba6cdfd07e2c8e45543ce9bb552d02406ceafc9f1"
+    },
+    {
+      "path": "SOURCE-REGISTER-RU.md",
+      "bytes": 9256,
+      "sha256": "faaa4a0ed51b51aaf2508eb53586f3ff60669fd778feea8c5db15a0382ff8e54"
+    },
+    {
+      "path": "USER-HYPE-EXAMPLE-RU.md",
+      "bytes": 2336,
+      "sha256": "e04d41e696075cc0d98ec001208fedc29203d075ba64eed5748d82011578555a"
+    },
+    {
+      "path": "quote-locations.json",
+      "bytes": 542,
+      "sha256": "ec5650a9dbc90c2ec11c909e7c248db06ed4f7b3925a28a8f257d5f1c6fe06fb"
+    },
+    {
+      "path": "sources/setups-user-transcript.txt",
+      "bytes": 163568,
+      "sha256": "4ece9063826b4a7e2d6a4a10f5af33676d1f2a5e17ce08094ed13a04cf14b02e"
+    },
+    {
+      "path": "transcript-alignment.json",
+      "bytes": 447,
+      "sha256": "6a2052323d4064bc9ec6c8dba97c2f95c1b236c7e148bd165625822c9f0d9db9"
+    }
+  ]
+}
