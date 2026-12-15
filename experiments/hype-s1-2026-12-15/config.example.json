@@ -1,0 +1,13 @@
+{
+  "instrument": "SYNTHETIC-NOT-HYPE",
+  "venue": "SYNTHETIC",
+  "priceType": "synthetic-last",
+  "assumptionsLabel": "SYNTHETIC FORMAT DEMO ONLY; numbers NOT calibrated or author rules",
+  "leftBars": 1,
+  "rightBars": 1,
+  "maxPatternBars": 100,
+  "minSwingPrice": 0,
+  "breakoutBufferPrice": 0,
+  "strictOverlap": true,
+  "allowTruncation": false
+}

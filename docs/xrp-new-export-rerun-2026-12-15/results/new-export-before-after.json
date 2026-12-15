@@ -1,0 +1,996 @@
+{
+  "kind": "NEW_EXPORT_PAIRED_RERUN_NOT_ORIGINAL",
+  "baseSha256": "fb47e7a360e27896c97c3e60184a4cf81a490407e70ad6ba274632c6c1984bbf",
+  "originalBaseSha256": "a40acc13eeda0290aed199196e309dbdec50699d01bf6e99928d799db38340d8",
+  "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+  "scenario": {
+    "tick": 1e-8,
+    "source": "shipped defaults, not installed-runtime proof",
+    "window": "fixed 2500 bars, prefixes 2498/2499/2500, not rolling",
+    "entryReadyFillPnl": "NOT_CALCULATED"
+  },
+  "versions": {
+    "baseline": [
+      {
+        "closeAt": 1797242400000,
+        "prefixBarCount": 2498,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.0076790501415743935,
+          "L": 0.7869252,
+          "ratio": 0.382,
+          "D": 0.0025252000000000052,
+          "w": 0.0006313000000000013,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7951,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7869252,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.7844,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.7818748000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.7782796000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 1,
+              "price": 0.7737,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.7951,
+              "idx": 2483,
+              "time": 1797134400000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highAvailableAt": 1797213600000,
+            "lowAvailableAt": 1797192000000
+          },
+          "atrThrough": 1797213600000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2494,
+          "lastEligibleOpen": 1797206400000,
+          "confirmationCloses": {
+            "high": 1797213600000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      },
+      {
+        "closeAt": 1797249600000,
+        "prefixBarCount": 2499,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.0076790501415743935,
+          "L": 0.7869252,
+          "ratio": 0.382,
+          "D": 0.0025252000000000052,
+          "w": 0.0006313000000000013,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7951,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7869252,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.7844,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.7818748000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.7782796000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 1,
+              "price": 0.7737,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.7951,
+              "idx": 2483,
+              "time": 1797134400000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highAvailableAt": 1797213600000,
+            "lowAvailableAt": 1797192000000
+          },
+          "atrThrough": 1797213600000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2494,
+          "lastEligibleOpen": 1797206400000,
+          "confirmationCloses": {
+            "high": 1797213600000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      },
+      {
+        "closeAt": 1797256800000,
+        "prefixBarCount": 2500,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.0076790501415743935,
+          "L": 0.7869252,
+          "ratio": 0.382,
+          "D": 0.0025252000000000052,
+          "w": 0.0006313000000000013,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7951,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7869252,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.7844,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.7818748000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.7782796000000001,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            },
+            {
+              "ratio": 1,
+              "price": 0.7737,
+              "startTime": 1797112800000,
+              "endTime": 1797134400000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.7951,
+              "idx": 2483,
+              "time": 1797134400000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highAvailableAt": 1797213600000,
+            "lowAvailableAt": 1797192000000
+          },
+          "atrThrough": 1797213600000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2494,
+          "lastEligibleOpen": 1797206400000,
+          "confirmationCloses": {
+            "high": 1797213600000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      }
+    ],
+    "fixed": [
+      {
+        "closeAt": 1797242400000,
+        "prefixBarCount": 2498,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.007215900152464737,
+          "L": 0.7967346000000001,
+          "ratio": 0.382,
+          "D": 0.007115399999999883,
+          "w": 0.0014431800304929474,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7737,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7967346000000001,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.80385,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.8109654,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.8210957999999999,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 1,
+              "price": 0.834,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.834,
+              "idx": 2440,
+              "time": 1796824800000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highConfirmationCloseAt": 1796904000000,
+            "lowConfirmationCloseAt": 1797192000000,
+            "highAvailableAt": 1796904002500,
+            "lowAvailableAt": 1797192002500
+          },
+          "availabilityRule": "closeAt+safetyMs<=p2OpenAt",
+          "safetyMs": 2500,
+          "eligibleBarCount": 2493,
+          "atrAvailableAt": 1797206402500,
+          "atrThrough": 1797206400000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2493,
+          "lastEligibleOpen": 1797199200000,
+          "confirmationCloses": {
+            "high": 1796904000000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      },
+      {
+        "closeAt": 1797249600000,
+        "prefixBarCount": 2499,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.007215900152464737,
+          "L": 0.7967346000000001,
+          "ratio": 0.382,
+          "D": 0.007115399999999883,
+          "w": 0.0014431800304929474,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7737,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7967346000000001,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.80385,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.8109654,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.8210957999999999,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 1,
+              "price": 0.834,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.834,
+              "idx": 2440,
+              "time": 1796824800000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highConfirmationCloseAt": 1796904000000,
+            "lowConfirmationCloseAt": 1797192000000,
+            "highAvailableAt": 1796904002500,
+            "lowAvailableAt": 1797192002500
+          },
+          "availabilityRule": "closeAt+safetyMs<=p2OpenAt",
+          "safetyMs": 2500,
+          "eligibleBarCount": 2493,
+          "atrAvailableAt": 1797206402500,
+          "atrThrough": 1797206400000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2493,
+          "lastEligibleOpen": 1797199200000,
+          "confirmationCloses": {
+            "high": 1796904000000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      },
+      {
+        "closeAt": 1797256800000,
+        "prefixBarCount": 2500,
+        "raw": {
+          "side": "SHORT",
+          "stage": 3,
+          "pivotTime": 1797213600000,
+          "pivotPrice": 0.7933,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "invalidPrice": 0.7951
+        },
+        "armed": false,
+        "active": false,
+        "context": {
+          "strategyVersion": "entry-research-v0.1",
+          "timeframe": "120",
+          "tf": 7200000,
+          "tick": 1e-8,
+          "side": "SHORT",
+          "stage": 3,
+          "structureId": "3:-1:1797134400000:1797177600000:1797213600000",
+          "pivotTime": 1797213600000,
+          "firstStructureAvailableAt": 1797242400000,
+          "t0": 1797242400000,
+          "p0": {
+            "time": 1797134400000,
+            "open": 0.7819,
+            "high": 0.7951,
+            "low": 0.7818,
+            "close": 0.7903,
+            "volume": 21749657.5
+          },
+          "p1": {
+            "time": 1797177600000,
+            "open": 0.783,
+            "high": 0.7886,
+            "low": 0.7783,
+            "close": 0.7885,
+            "volume": 17798583.2
+          },
+          "p2": {
+            "time": 1797213600000,
+            "open": 0.7794,
+            "high": 0.7933,
+            "low": 0.7788,
+            "close": 0.7832,
+            "volume": 27348670.8
+          },
+          "p2CloseAt": 1797220800000,
+          "anchors": [
+            {
+              "time": 1797134400000,
+              "price": 0.7951,
+              "kind": 1
+            },
+            {
+              "time": 1797177600000,
+              "price": 0.7783,
+              "kind": -1
+            },
+            {
+              "time": 1797213600000,
+              "price": 0.7933,
+              "kind": 1
+            }
+          ],
+          "pivotPrice": 0.7933,
+          "A": 0.007215900152464737,
+          "L": 0.7967346000000001,
+          "ratio": 0.382,
+          "D": 0.007115399999999883,
+          "w": 0.0014431800304929474,
+          "levels": [
+            {
+              "ratio": 0,
+              "price": 0.7737,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.382,
+              "price": 0.7967346000000001,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.5,
+              "price": 0.80385,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.618,
+              "price": 0.8109654,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 0.786,
+              "price": 0.8210957999999999,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            },
+            {
+              "ratio": 1,
+              "price": 0.834,
+              "startTime": 1796824800000,
+              "endTime": 1797112800000
+            }
+          ],
+          "fibAnchors": {
+            "high": {
+              "price": 0.834,
+              "idx": 2440,
+              "time": 1796824800000,
+              "kind": 1
+            },
+            "low": {
+              "price": 0.7737,
+              "idx": 2480,
+              "time": 1797112800000,
+              "kind": -1
+            },
+            "highConfirmationCloseAt": 1796904000000,
+            "lowConfirmationCloseAt": 1797192000000,
+            "highAvailableAt": 1796904002500,
+            "lowAvailableAt": 1797192002500
+          },
+          "availabilityRule": "closeAt+safetyMs<=p2OpenAt",
+          "safetyMs": 2500,
+          "eligibleBarCount": 2493,
+          "atrAvailableAt": 1797206402500,
+          "atrThrough": 1797206400000,
+          "preTouchCutoff": 1797213600000,
+          "ok": false,
+          "reason": "OUTSIDE_PRETOUCH_ZONE",
+          "firstFullMatchAt": 1797242400000
+        },
+        "prefixInvariant": true,
+        "oracle": {
+          "eligibleBarCount": 2493,
+          "lastEligibleOpen": 1797199200000,
+          "confirmationCloses": {
+            "high": 1796904000000,
+            "low": 1797192000000
+          },
+          "atrAndFibPrefixMatch": true
+        }
+      }
+    ]
+  }
+}

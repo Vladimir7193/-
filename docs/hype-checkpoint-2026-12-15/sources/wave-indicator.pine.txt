@@ -1,0 +1,710 @@
+//@version=6
+indicator("Сетапы • Волны + наклонная / ABC + ПРОЕКЦИИ [Ollie v2.0]", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 20, max_bars_back = 2000)
+
+// Автоматическая формализация двух сетапов, НЕ полноценный Elliott Wave parser.
+// Источники: расшифровки VWrSvvbUvXY, hXw-QoqodE4, DnVzKVdBuY0.
+// Пунктир справа — гипотеза, НЕ будущие свечи и НЕ прогноз времени.
+// Проекции 3/5 и C=A — отдельные эскизы без торговых сигналов.
+// Сигналы только на закрытии. Экстремум известен спустя rightBars свечей.
+// Метки волн стоят на экстремумах, но НЕ означают сигнал на этих свечах.
+// Один последний сценарий и одна виртуальная идея одновременно. Ордеров нет.
+
+string G1 = "1 · Структура"
+int leftBars = input.int(4, "Свечей слева от экстремума", minval = 1, maxval = 40, group = G1)
+int rightBars = input.int(3, "Подтверждение справа (задержка)", minval = 1, maxval = 40, group = G1)
+int atrLen = input.int(14, "ATR", minval = 2, group = G1)
+float swingATR = input.float(0.6, "Мин. размер колена, ATR", minval = 0, step = 0.1, group = G1)
+bool strictOverlap = input.bool(true, "Не допускать перекрытие волн 1 и 4", group = G1)
+bool allowTruncation = input.bool(false, "Допускать усечённую 5 (экспериментально)", group = G1)
+int maxPatternBars = input.int(600, "Макс. длительность структуры, свечей", minval = 30, maxval = 1500, group = G1)
+
+string G2 = "2 · Сценарии и вход"
+bool useS1 = input.bool(true, "Сетап 1: пять волн + наклонная", group = G2)
+bool useS2 = input.bool(true, "Сетап 2: импульс + ABC-флаг", group = G2)
+string sideMode = input.string("Оба", "Направления", options = ["Оба", "Только LONG", "Только SHORT"], group = G2)
+float minRetrace = input.float(0.236, "ABC: мин. откат импульса", minval = 0.01, maxval = 0.95, step = 0.001, group = G2)
+float maxRetrace = input.float(0.886, "ABC: макс. откат импульса", minval = 0.02, maxval = 0.99, step = 0.001, group = G2)
+float breakoutATR = input.float(0.05, "Запас пробоя, ATR", minval = 0, step = 0.01, group = G2)
+float stopATR = input.float(0.10, "Запас стопа за экстремумом, ATR", minval = 0, step = 0.05, group = G2)
+float minRR = input.float(1.0, "Минимум R до TP1", minval = 0, step = 0.1, group = G2)
+int expireBars = input.int(80, "Отмена ожидания через N свечей", minval = 2, maxval = 1000, group = G2)
+bool useSession = input.bool(false, "Ограничить входы сессией", group = G2)
+string sess = input.session("0800-1800", "Сессия входов", group = G2)
+string sessTZ = input.string("Etc/UTC", "Часовой пояс сессии (IANA)", group = G2)
+
+string G3 = "3 · Старший период (необязательно)"
+bool useHTF = input.bool(false, "Фильтр подтверждённой структуры старшего ТФ", group = G3)
+string htf = input.timeframe("60", "Старший таймфрейм", group = G3)
+int htfLen = input.int(3, "Плечо экстремумов старшего ТФ", minval = 1, maxval = 20, group = G3)
+
+string G4 = "4 · Виртуальное сопровождение"
+bool breakEven = input.bool(true, "После TP1: стоп во вход со следующей свечи", group = G4)
+int tradeTimeout = input.int(250, "Завершить идею через N свечей", minval = 5, maxval = 1500, group = G4)
+bool showRiskSize = input.bool(false, "Показывать оценку размера (не брокерские лоты)", group = G4)
+float capital = input.float(10000, "Капитал В ВАЛЮТЕ КОТИРОВКИ символа", minval = 1, group = G4)
+float riskPct = input.float(0.5, "Риск на идею, %", minval = 0.01, maxval = 10, step = 0.05, group = G4)
+bool dailyLimit = input.bool(true, "Лимит попыток и риск-бюджета за день", group = G4)
+int maxDayEntries = input.int(3, "Максимум сигналов входа за день", minval = 1, maxval = 100, group = G4)
+float dayRiskBudget = input.float(1.5, "Дневной бюджет начального риска, %", minval = 0.01, maxval = 100, step = 0.1, group = G4)
+float qtyStep = input.float(1.0, "Шаг количества единиц/контрактов", minval = 0.00000001, group = G4)
+
+string G5 = "5 · Оформление и оповещения"
+bool showPanel = input.bool(true, "Панель объяснений", group = G5)
+bool showWaves = input.bool(true, "Линии и номера волн последнего сценария", group = G5)
+bool showZone = input.bool(true, "Зона TP1–TP2", group = G5)
+bool tintBars = input.bool(false, "Подсвечивать виртуально активную идею", group = G5)
+bool dynamicAlerts = input.bool(true, "alert(): события с ценами в JSON", group = G5)
+int keepNotes = input.int(35, "Сколько событий хранить на графике", minval = 5, maxval = 100, group = G5)
+
+string G6 = "6 · Проекции вправо"
+bool showProjection = input.bool(true, "Проекция текущего сетапа вправо", group = G6)
+int projectionBars = input.int(80, "Ширина эскиза, свечей (НЕ срок прогноза)", minval = 20, maxval = 450, group = G6)
+bool showFutureLevels = input.bool(true, "Уровни и цены справа: вход / SL / TP", group = G6)
+bool showFutureZones = input.bool(true, "Будущие зоны: риск / основные цели", group = G6)
+bool showFibGrid = input.bool(true, "Сетка Фибо выбранного движения", group = G6)
+bool showChannel = input.bool(true, "Параллель канала через вершину 3", group = G6)
+bool keepLastProjection = input.bool(true, "Оставлять последний завершённый эскиз серым", group = G6)
+string earlyMode = input.string("Авто 3/5", "Предварительная проекция, если нет сетапа", options = ["Авто 3/5", "Только 3", "Только 5", "C = A (3 точки)", "Выключено"], group = G6)
+bool showEarly = input.bool(true, "Показывать ранние эскизы (БЕЗ сигнала)", group = G6)
+string fifthBasis = input.string("Волна 1", "Пятая: базовая длина", options = ["Волна 1", "Волна 3"], group = G6)
+string s1Trigger = input.string("Наклонная", "Сетап 1: подтверждение входа", options = ["Наклонная", "Уровень 4", "Оба условия"], group = G6)
+float sketchBRetrace = input.float(0.5, "Эскиз B: доля отката от A (условно)", minval = 0.236, maxval = 0.786, step = 0.001, group = G6)
+color bullColor = input.color(color.lime, "Цвет LONG", group = G6)
+color bearColor = input.color(color.orange, "Цвет SHORT", group = G6)
+
+if barstate.isfirst
+    if minRetrace >= maxRetrace
+        runtime.error("Мин. откат ABC должен быть меньше максимального.")
+    if useHTF and timeframe.in_seconds(htf) <= timeframe.in_seconds()
+        runtime.error("Для фильтра выберите таймфрейм СТРОГО старше графика.")
+
+float atr = ta.atr(atrLen)
+float ph = ta.pivothigh(high, leftBars, rightBars)
+float pl = ta.pivotlow(low, leftBars, rightBars)
+bool inSession = not useSession or not na(time(timeframe.period, sess, sessTZ))
+
+// Только закрытая свеча старшего ТФ; lookahead_on безопасен именно с [1].
+f_htfBias() =>
+    float hp = ta.pivothigh(high, htfLen, htfLen)
+    float lp = ta.pivotlow(low, htfLen, htfLen)
+    var float h1 = na
+    var float h0 = na
+    var float l1 = na
+    var float l0 = na
+    if not na(hp)
+        h0 := h1
+        h1 := hp
+    if not na(lp)
+        l0 := l1
+        l1 := lp
+    int b = not na(h0) and not na(l0) ? (h1 > h0 and l1 > l0 ? 1 : h1 < h0 and l1 < l0 ? -1 : 0) : 0
+    b
+
+int htfBias = request.security(syminfo.tickerid, htf, f_htfBias()[1], gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_on)
+
+type Pivot
+    float price
+    int idx
+    int stamp
+    int kind
+
+var array<Pivot> piv = array.new<Pivot>()
+var array<line> waveLines = array.new<line>()
+var array<label> waveLabels = array.new<label>()
+var array<label> notes = array.new<label>()
+var array<line> projectionLines = array.new<line>()
+var array<label> projectionLabels = array.new<label>()
+var array<box> projectionBoxes = array.new<box>()
+var line channelLine = na
+
+f_clearProjection() =>
+    while array.size(projectionLines) > 0
+        line.delete(array.pop(projectionLines))
+    while array.size(projectionLabels) > 0
+        label.delete(array.pop(projectionLabels))
+    while array.size(projectionBoxes) > 0
+        box.delete(array.pop(projectionBoxes))
+
+f_projLine(int x1, float y1, int x2, float y2, color c, bool dotted, int width) =>
+    line obj = line.new(x1, y1, x2, y2, xloc = xloc.bar_index, color = c, width = width, style = dotted ? line.style_dashed : line.style_solid)
+    array.push(projectionLines, obj)
+
+f_projLabel(int x, float y, string txt, color c) =>
+    label obj = label.new(x, y, txt, xloc = xloc.bar_index, style = label.style_label_left, color = color.new(color.black, 25), textcolor = c, size = size.small, tooltip = "Пунктир — условная геометрия сценария, не будущая цена. Горизонт выбран для оформления; время достижения не рассчитано.")
+    array.push(projectionLabels, obj)
+
+f_projLevel(int x, float y, string txt, color c) =>
+    f_projLine(bar_index, y, x, y, color.new(c, 20), true, 1)
+    f_projLabel(x, y, txt + " · " + str.tostring(y, format.mintick), c)
+
+f_projBox(int x, float a, float b, color c) =>
+    box obj = box.new(bar_index, math.max(a, b), x, math.min(a, b), xloc = xloc.bar_index, border_color = color.new(c, 70), bgcolor = color.new(c, 92))
+    array.push(projectionBoxes, obj)
+
+f_price(float p) =>
+    str.tostring(p, format.mintick)
+
+f_note(string txt, float y, color c, bool up) =>
+    label lb = label.new(time, y, txt, xloc = xloc.bar_time, style = up ? label.style_label_up : label.style_label_down, color = c, textcolor = color.white, size = size.small)
+    array.push(notes, lb)
+    if array.size(notes) > keepNotes
+        label.delete(array.shift(notes))
+
+f_clearWaves() =>
+    while array.size(waveLines) > 0
+        line.delete(array.pop(waveLines))
+    while array.size(waveLabels) > 0
+        label.delete(array.pop(waveLabels))
+
+f_drawWaves(int start, int count, color c) =>
+    f_clearWaves()
+    if showWaves
+        for k = 0 to count - 1
+            Pivot p = array.get(piv, start + k)
+            string nm = k < 6 ? str.tostring(k) : k == 6 ? "A" : k == 7 ? "B" : "C"
+            label lb = label.new(p.stamp, p.price, nm, xloc = xloc.bar_time, style = p.kind == 1 ? label.style_label_down : label.style_label_up, color = color.new(c, 25), textcolor = color.white, size = size.tiny, tooltip = "Кандидат волны. Экстремум подтверждён позже на " + str.tostring(rightBars) + " свечей. Это не момент входа.")
+            array.push(waveLabels, lb)
+            if k > 0
+                Pivot prev = array.get(piv, start + k - 1)
+                array.push(waveLines, line.new(prev.stamp, prev.price, p.stamp, p.price, xloc = xloc.bar_time, color = color.new(c, 15), width = 2))
+
+// Чередующиеся экстремумы. Последний опорный экстремум может уточняться
+// до появления противоположного; уже выданные сигналы не перемещаются.
+f_addPivot(float price, int kind, float threshold) =>
+    bool changed = false
+    int n = array.size(piv)
+    Pivot p = Pivot.new(price, bar_index - rightBars, time[rightBars], kind)
+    if n == 0
+        array.push(piv, p)
+        changed := true
+    else
+        Pivot last = array.get(piv, n - 1)
+        if p.idx > last.idx
+            if kind == last.kind
+                if kind * (price - last.price) > 0
+                    array.set(piv, n - 1, p)
+                    changed := true
+            else if kind * (price - last.price) > 0 and math.abs(price - last.price) >= threshold
+                array.push(piv, p)
+                if array.size(piv) > 20
+                    array.shift(piv)
+                changed := true
+    changed
+
+f_impulse(int start) =>
+    Pivot p0 = array.get(piv, start)
+    Pivot p1 = array.get(piv, start + 1)
+    Pivot p2 = array.get(piv, start + 2)
+    Pivot p3 = array.get(piv, start + 3)
+    Pivot p4 = array.get(piv, start + 4)
+    Pivot p5 = array.get(piv, start + 5)
+    int d = p1.kind
+    float w1 = d * (p1.price - p0.price)
+    float w3 = d * (p3.price - p2.price)
+    float w5 = d * (p5.price - p4.price)
+    bool valid = w1 > 0 and d * (p2.price - p0.price) > 0 and d * (p1.price - p2.price) > 0
+    valid := valid and d * (p3.price - p1.price) > 0 and d * (p3.price - p4.price) > 0 and d * (p4.price - p2.price) > 0
+    valid := valid and w5 > 0 and (allowTruncation or d * (p5.price - p3.price) > 0)
+    valid := valid and (not strictOverlap or d * (p4.price - p1.price) > 0)
+    valid := valid and w3 >= math.min(w1, w5) and p5.idx - p0.idx <= maxPatternBars
+    [valid, d]
+
+f_at(int x1, float y1, int x2, float y2, int x) =>
+    y1 + (y2 - y1) * (x - x1) / math.max(x2 - x1, 1)
+
+f_chooseTrigger(float raw, float fourth, int dir, int which) =>
+    which != 1 or s1Trigger == "Наклонная" ? raw : s1Trigger == "Уровень 4" ? fourth : dir * math.max(dir * raw, dir * fourth)
+
+// Состояние последнего сценария. Стоп и цели фиксируются при постановке.
+var bool armed = false
+var int setup = 0
+var int direction = 0
+var int armedBar = na
+var int ax = na
+var int bx = na
+var float ay = na
+var float anchorBPrice = na
+var float scenarioSL = na
+var float scenarioT1 = na
+var float scenarioT2 = na
+var float scenarioT3 = na
+var int scenarioEndX = na
+var float scenarioEndY = na
+var float scenarioOrigin = na
+var float scenarioPeak = na
+var float scenarioLength = na
+var float scenarioLevel4 = na
+var int scenarioImpulseDir = 0
+var int routeBar = na
+var string earlyStatus = "Нет ранней проекции"
+var int seenS1 = na
+var int seenS2 = na
+var line triggerLine = na
+var line secondBoundary = na
+var string status = "Набираю подтверждённые экстремумы"
+var string reason = "Нужны 6 точек для пяти волн; 9 — для импульса с ABC"
+
+var bool active = false
+var int entryBar = na
+var int tradeDir = 0
+var int tradeSetup = 0
+var float entry = na
+var float sl = na
+var float originalSL = na
+var float t1 = na
+var float t2 = na
+var float t3 = na
+var bool hit1 = false
+var bool hit2 = false
+var float shownQty = na
+var int dayEntries = 0
+var float dayRiskUsed = 0.0
+bool newDay = timeframe.change("D")
+
+bool signalLong = false
+bool signalShort = false
+bool newSetup = false
+bool tp1Event = false
+bool tp2Event = false
+bool tp3Event = false
+bool stopEvent = false
+bool cancelEvent = false
+bool ambiguousEvent = false
+string event = ""
+
+if barstate.isconfirmed
+    // День определяется дневной свечой поставщика данных, не часовым поясом сессии.
+    if newDay
+        dayEntries := 0
+        dayRiskUsed := 0
+    // Сначала сопровождаем прежнюю идею. На свече входа цели не проверяются.
+    if active and bar_index > entryBar
+        bool touchSL = tradeDir == 1 ? low <= sl : high >= sl
+        bool touch1 = not hit1 and (tradeDir == 1 ? high >= t1 : low <= t1)
+        bool touch2 = not hit2 and (tradeDir == 1 ? high >= t2 : low <= t2)
+        bool touch3 = tradeDir == 1 ? high >= t3 : low <= t3
+        if touchSL
+            ambiguousEvent := touch1 or touch2 or touch3
+            stopEvent := true
+            active := false
+            event := ambiguousEvent ? "AMBIGUOUS_SL_TP" : "STOP"
+            status := ambiguousEvent ? "SL и цель на одной свече" : "Идея завершена по стоп-уровню"
+            reason := ambiguousEvent ? "Порядок касаний неизвестен; консервативно завершено по SL" : "Уровень SL: " + f_price(sl) + ". Цена исполнения не моделируется."
+            f_note(ambiguousEvent ? "SL / TP ?\nПорядок неизвестен" : "SL-уровень\n" + f_price(sl), sl, color.red, tradeDir == -1)
+        else
+            if touch1
+                hit1 := true
+                tp1Event := true
+                event := "TP1"
+                f_note("TP1 · " + f_price(t1) + "\nОриентир частичной фиксации ≈70%", t1, color.teal, tradeDir == -1)
+            if touch2
+                hit2 := true
+                tp2Event := true
+                event := tp1Event ? "TP1_TP2" : "TP2"
+                f_note("TP2 · " + f_price(t2), t2, color.teal, tradeDir == -1)
+            if touch3
+                tp3Event := true
+                active := false
+                event := tp1Event ? "TP1_TP2_TP3" : tp2Event ? "TP2_TP3" : "TP3"
+                status := "Идея достигла TP3"
+                reason := "Виртуальное сопровождение завершено. Это не отчёт о сделке."
+                f_note("TP3 · " + f_price(t3) + "\nИдея завершена", t3, color.green, tradeDir == -1)
+            if active and hit1 and breakEven
+                sl := entry
+                status := "TP1 достигнута · стоп во входе"
+                reason := "Новый SL действует со следующей свечи; комиссии/спред не учтены"
+            if active and bar_index - entryBar >= tradeTimeout
+                active := false
+                cancelEvent := true
+                event := "TIMEOUT"
+                status := "Истёк срок сопровождения"
+                reason := "Идея завершена по времени, не по цене"
+                f_note("Идея снята по времени", close, color.gray, tradeDir == 1)
+
+    bool changed = false
+    // Одновременные high/low-пивоты одной свечи пропускаются: их порядок неизвестен.
+    if not na(ph) and na(pl)
+        changed := f_addPivot(ph, 1, nz(atr[rightBars], 0) * swingATR)
+    else if not na(pl) and na(ph)
+        changed := f_addPivot(pl, -1, nz(atr[rightBars], 0) * swingATR)
+
+    int n = array.size(piv)
+    if changed and not active and str.length(event) == 0
+        int pick = 0
+        int start = 0
+        int d = 0
+        // Более длинный сценарий ABC имеет приоритет, если оба доступны.
+        if useS2 and n >= 9
+            int s = n - 9
+            [ok, impulseDir] = f_impulse(s)
+            Pivot p0 = array.get(piv, s)
+            Pivot p5 = array.get(piv, s + 5)
+            Pivot a = array.get(piv, s + 6)
+            Pivot b = array.get(piv, s + 7)
+            Pivot c = array.get(piv, s + 8)
+            float length = math.abs(p5.price - p0.price)
+            float retrace = length > 0 ? impulseDir * (p5.price - c.price) / length : 0
+            bool abc = impulseDir * (b.price - a.price) > 0 and impulseDir * (p5.price - b.price) > 0 and impulseDir * (a.price - c.price) > 0
+            abc := abc and retrace >= minRetrace and retrace <= maxRetrace and c.idx - p0.idx <= maxPatternBars
+            if ok and abc and (na(seenS2) or c.idx != seenS2)
+                pick := 2
+                start := s
+                d := impulseDir
+                seenS2 := c.idx
+        if pick == 0 and useS1 and n >= 6
+            int s = n - 6
+            [ok, impulseDir] = f_impulse(s)
+            Pivot p5 = array.get(piv, s + 5)
+            if ok and (na(seenS1) or p5.idx != seenS1)
+                pick := 1
+                start := s
+                d := -impulseDir
+                seenS1 := p5.idx
+        if pick != 0
+            bool allowed = sideMode == "Оба" or (sideMode == "Только LONG" and d == 1) or (sideMode == "Только SHORT" and d == -1)
+            if allowed
+                setup := pick
+                direction := d
+                Pivot p0 = array.get(piv, start)
+                Pivot p5 = array.get(piv, start + 5)
+                Pivot anchorA = array.get(piv, start + (pick == 1 ? 2 : 5))
+                Pivot anchorB = array.get(piv, start + (pick == 1 ? 4 : 7))
+                Pivot endpoint = array.get(piv, start + (pick == 1 ? 5 : 8))
+                ax := anchorA.idx
+                ay := anchorA.price
+                bx := anchorB.idx
+                anchorBPrice := anchorB.price
+                scenarioEndX := endpoint.idx
+                scenarioEndY := endpoint.price
+                scenarioOrigin := p0.price
+                scenarioPeak := p5.price
+                scenarioLength := math.abs(p5.price - p0.price)
+                scenarioLevel4 := array.get(piv, start + 4).price
+                scenarioImpulseDir := p5.kind
+                routeBar := bar_index
+                scenarioSL := endpoint.price - d * nz(atr, 0) * stopATR
+                float length = math.abs(p5.price - p0.price)
+                scenarioT1 := pick == 1 ? p5.price + d * length * 0.382 : p5.price
+                scenarioT2 := pick == 1 ? p5.price + d * length * 0.500 : endpoint.price + d * length
+                scenarioT3 := pick == 1 ? p5.price + d * length * 0.618 : endpoint.price + d * length * 1.618
+                armed := true
+                armedBar := bar_index
+                newSetup := true
+                event := "NEW_SETUP"
+                status := "Ожидание · сетап " + str.tostring(pick) + (d == 1 ? " LONG" : " SHORT")
+                reason := "Структура-кандидат подтверждена. Нужен пробой закрытием."
+                color c = d == 1 ? bullColor : bearColor
+                f_drawWaves(start, pick == 1 ? 6 : 9, c)
+                line.delete(triggerLine)
+                line.delete(secondBoundary)
+                triggerLine := line.new(anchorA.idx, ay, anchorB.idx, anchorBPrice, xloc = xloc.bar_index, extend = extend.right, color = c, width = 2)
+                secondBoundary := na
+                line.delete(channelLine)
+                channelLine := na
+                if pick == 1 and showChannel
+                    Pivot p3 = array.get(piv, start + 3)
+                    float channelShift = p3.price - f_at(ax, ay, bx, anchorBPrice, p3.idx)
+                    channelLine := line.new(anchorA.idx, ay + channelShift, anchorB.idx, anchorBPrice + channelShift, xloc = xloc.bar_index, extend = extend.right, color = color.new(c, 65), style = line.style_dotted)
+                if pick == 2
+                    Pivot a = array.get(piv, start + 6)
+                    secondBoundary := line.new(a.idx, a.price, endpoint.idx, endpoint.price, xloc = xloc.bar_index, extend = extend.right, color = color.new(c, 50), style = line.style_dashed)
+                f_note("Кандидат С" + str.tostring(pick) + (d == 1 ? " LONG" : " SHORT") + "\nЖду закрытие: " + (pick == 2 ? "наклонная" : s1Trigger), close, color.new(c, 50), d == 1)
+
+    if armed and not active and (str.length(event) == 0 or event == "NEW_SETUP")
+        float trigger = f_chooseTrigger(f_at(ax, ay, bx, anchorBPrice, bar_index), scenarioLevel4, direction, setup)
+        float prevTrigger = f_chooseTrigger(f_at(ax, ay, bx, anchorBPrice, bar_index - 1), scenarioLevel4, direction, setup)
+        float buffer = nz(atr, 0) * breakoutATR
+        float prevBuffer = nz(atr[1], nz(atr, 0)) * breakoutATR
+        bool violated = direction == 1 ? low <= scenarioSL : high >= scenarioSL
+        bool expired = bar_index - armedBar >= expireBars
+        bool crossed = direction * (close - trigger) > buffer and direction * (close[1] - prevTrigger) <= prevBuffer
+        float risk = direction * (close - scenarioSL)
+        float reward = direction * (scenarioT1 - close)
+        float rr = risk > 0 ? reward / risk : -1
+        bool trendOK = not useHTF or htfBias == direction
+        bool budgetOK = not dailyLimit or (dayEntries < maxDayEntries and dayRiskUsed + riskPct <= dayRiskBudget + 0.000001)
+        if violated or expired
+            armed := false
+            cancelEvent := true
+            event := violated ? "SETUP_INVALIDATED" : "SETUP_EXPIRED"
+            status := violated ? "Кандидат отменён: нарушен стоп-уровень" : "Кандидат отменён по времени"
+            reason := "Ожидаю новую подтверждённую структуру"
+            line.set_color(triggerLine, color.gray)
+            f_note(violated ? "Отмена кандидата\nНарушен SL-уровень" : "Отмена · время", close, color.gray, direction == 1)
+        else if crossed
+            if risk <= syminfo.mintick or reward <= 0 or rr < minRR
+                reason := "Пробой есть, вход запрещён: R до TP1 = " + str.tostring(rr, "#.##") + "; минимум " + str.tostring(minRR, "#.##")
+            else if not trendOK
+                reason := "Пробой есть, но старший ТФ не подтверждает направление"
+            else if not inSession
+                reason := "Пробой вне разрешённой сессии"
+            else if not budgetOK
+                reason := "Дневной лимит попыток или начального риска исчерпан"
+            else
+                armed := false
+                active := true
+                entryBar := bar_index
+                routeBar := bar_index
+                tradeDir := direction
+                tradeSetup := setup
+                entry := close
+                sl := scenarioSL
+                originalSL := scenarioSL
+                t1 := scenarioT1
+                t2 := scenarioT2
+                t3 := scenarioT3
+                hit1 := false
+                hit2 := false
+                dayEntries += 1
+                dayRiskUsed += riskPct
+                float riskCash = capital * riskPct / 100
+                float unitRisk = risk * syminfo.pointvalue
+                shownQty := unitRisk > 0 ? math.floor(riskCash / unitRisk / qtyStep) * qtyStep : na
+                signalLong := direction == 1
+                signalShort := direction == -1
+                event := "ENTRY_SIGNAL"
+                status := "Активная идея · С" + str.tostring(setup) + (direction == 1 ? " LONG" : " SHORT")
+                reason := (setup == 2 ? "Пять волн + наклонная + ABC-флаг" : "Пять волн + " + s1Trigger) + "; R до TP1: " + str.tostring(rr, "#.##")
+                f_note((direction == 1 ? "LONG" : "SHORT") + " · С" + str.tostring(setup) + "\nВход-ориентир " + f_price(entry) + "\nSL " + f_price(sl) + "\nTP1 " + f_price(t1) + " · R " + str.tostring(rr, "#.##"), close, direction == 1 ? color.green : color.maroon, direction == 1)
+        else
+            reason := "Жду " + (direction == 1 ? "закрытие выше " : "закрытие ниже ") + f_price(trigger + direction * buffer) + (trendOK ? "" : " · старший ТФ против/нейтрален") + (inSession ? "" : " · вне сессии") + (budgetOK ? "" : " · дневной лимит")
+
+// Уровни на графике: только текущий сценарий/идея, без соединения разных идей.
+bool displayTrade = active or stopEvent or tp3Event
+float levelSL = displayTrade ? sl : armed ? scenarioSL : na
+float levelT1 = displayTrade ? t1 : armed ? scenarioT1 : na
+float levelT2 = displayTrade ? t2 : armed ? scenarioT2 : na
+float levelT3 = displayTrade ? t3 : armed ? scenarioT3 : na
+plot(active ? entry : na, "Вход-ориентир", color = color.white, linewidth = 2, style = plot.style_linebr)
+plot(levelSL, "SL", color = color.red, linewidth = 2, style = plot.style_linebr)
+pTP1 = plot(levelT1, "TP1", color = color.teal, style = plot.style_linebr)
+pTP2 = plot(levelT2, "TP2", color = color.new(color.teal, 20), style = plot.style_linebr)
+plot(levelT3, "TP3", color = color.new(color.teal, 45), style = plot.style_linebr)
+fill(pTP1, pTP2, color = showZone ? color.new(color.teal, 90) : na, title = "Зона целей")
+plotshape(signalLong, "LONG подтверждён", shape.triangleup, location.belowbar, color.lime, size = size.small, text = "LONG", textcolor = color.white)
+plotshape(signalShort, "SHORT подтверждён", shape.triangledown, location.abovebar, color.red, size = size.small, text = "SHORT", textcolor = color.white)
+barcolor(tintBars and active ? color.new(tradeDir == 1 ? color.green : color.red, 55) : na)
+
+// Все объекты справа пересоздаются только на последней свече.
+// Опоры и маршрут фиксируются на подтверждённых событиях; живой close не используется.
+// Даты узлов маршрута — только равномерная раскладка рисунка.
+if barstate.islast
+    f_clearProjection()
+    earlyStatus := "Нет подходящих подтверждённых опор"
+    int futureX = bar_index + projectionBars
+    bool currentScenario = armed or active
+    bool completedScenario = not currentScenario and not na(scenarioEndX) and keepLastProjection and bar_index - routeBar <= 7500
+    bool drawScenario = currentScenario or completedScenario
+    color scenarioColor = currentScenario ? (direction == 1 ? bullColor : bearColor) : color.gray
+    float drawSL = active or completedScenario and not na(entry) and entryBar >= armedBar ? sl : scenarioSL
+    float drawEntry = active or completedScenario and not na(entry) and entryBar >= armedBar ? entry : armed ? f_chooseTrigger(f_at(ax, ay, bx, anchorBPrice, bar_index), scenarioLevel4, direction, setup) + direction * nz(atr, 0) * breakoutATR : scenarioEndY
+    float drawT1 = scenarioT1
+    float drawT2 = scenarioT2
+    float drawT3 = scenarioT3
+    if drawScenario
+        earlyStatus := currentScenario ? "Сетап имеет приоритет над ранним эскизом" : "Последний сценарий завершён / отменён"
+        if showFutureLevels
+            if setup == 1 and s1Trigger != "Наклонная"
+                f_projLevel(futureX, scenarioLevel4, "Уровень 4 · фильтр входа", scenarioColor)
+            f_projLevel(futureX, drawEntry, active ? "ВХОД" : armed ? "ПРОБОЙ СЕЙЧАС" : "Последний ориентир", scenarioColor)
+            f_projLevel(futureX, drawSL, active and hit1 and breakEven ? "SL → вход" : "SL / отмена", currentScenario ? color.red : color.gray)
+            f_projLevel(futureX, drawT1, (setup == 1 ? "TP1 · 38.2%" : "TP1 · экстремум 5") + (active and hit1 ? " ✓" : ""), scenarioColor)
+            f_projLevel(futureX, drawT2, (setup == 1 ? "TP2 · 50%" : "TP2 · равенство импульса") + (active and hit2 ? " ✓" : ""), scenarioColor)
+            f_projLevel(futureX, drawT3, setup == 1 ? "TP3 · 61.8%" : "TP3 · импульс × 1.618", scenarioColor)
+        if showFutureZones
+            f_projBox(futureX, drawEntry, drawSL, currentScenario ? color.red : color.gray)
+            f_projBox(futureX, drawT1, drawT2, scenarioColor)
+        if showFibGrid
+            array<float> ratios = array.from(0.236, 0.382, 0.5, 0.618, 0.786, 1.0, 1.618)
+            for k = 0 to array.size(ratios) - 1
+                float r = array.get(ratios, k)
+                float y = setup == 1 ? scenarioPeak + direction * scenarioLength * r : scenarioEndY + direction * scenarioLength * r
+                f_projLine(bar_index, y, futureX - 3, y, color.new(scenarioColor, 75), true, 1)
+                bool duplicatesTP = showFutureLevels and (math.abs(y - drawT1) <= syminfo.mintick or math.abs(y - drawT2) <= syminfo.mintick or math.abs(y - drawT3) <= syminfo.mintick)
+                if not duplicatesTP
+                    f_projLabel(futureX - 3, y, (setup == 1 ? "Откат " : "Импульс × ") + str.tostring(r, "#.###") + " · " + f_price(y), color.new(scenarioColor, 25))
+        if showProjection
+            // Прошедшие узлы остаются на месте, а не уезжают вперёд каждый бар.
+            int rx1 = routeBar + int(math.round(projectionBars * 0.33))
+            int rx2 = routeBar + int(math.round(projectionBars * 0.60))
+            int rx3 = routeBar + projectionBars
+            float routeStart = active or completedScenario and not na(entryBar) and entryBar >= armedBar ? entry : scenarioEndY
+            if setup == 1
+                float aTarget = scenarioT1
+                float bTarget = aTarget - direction * math.abs(aTarget - scenarioEndY) * sketchBRetrace
+                f_projLine(scenarioEndX, scenarioEndY, rx1, aTarget, scenarioColor, true, 2)
+                f_projLine(rx1, aTarget, rx2, bTarget, scenarioColor, true, 2)
+                float cEqualA = bTarget + direction * math.abs(aTarget - scenarioEndY)
+                f_projLine(rx2, bTarget, rx3, cEqualA, scenarioColor, true, 2)
+                f_projLabel(rx1, aTarget, "A? · 38.2%", scenarioColor)
+                f_projLabel(rx2, bTarget, "B? · условный откат", scenarioColor)
+                f_projLabel(rx3, cEqualA, "C? = A · при условном B · " + f_price(cEqualA), scenarioColor)
+            else
+                f_projLine(routeBar, routeStart, rx1, drawT1, scenarioColor, true, 2)
+                f_projLine(rx1, drawT1, rx2, drawT2, scenarioColor, true, 2)
+                f_projLine(rx2, drawT2, rx3, drawT3, scenarioColor, true, 2)
+                f_projLabel(rx3, drawT3, "Продолжение? · не форма будущих волн", scenarioColor)
+
+    // Ранние проекции: последние опоры, а НЕ полная разметка Эллиотта.
+    // При наличии рабочего сетапа они не рисуются поверх него.
+    if not currentScenario and showEarly and earlyMode != "Выключено"
+        int n = array.size(piv)
+        int stage = 0
+        int start = 0
+        int d = 0
+        float length = na
+        float base = na
+        float invalid = na
+        int endX = na
+        float endY = na
+        float earlyW1 = na
+        float earlyW3 = na
+        float earlyP3 = na
+        if n >= 5 and (earlyMode == "Авто 3/5" or earlyMode == "Только 5")
+            int s0 = n - 5
+            Pivot p0 = array.get(piv, s0)
+            Pivot p1 = array.get(piv, s0 + 1)
+            Pivot p2 = array.get(piv, s0 + 2)
+            Pivot p3 = array.get(piv, s0 + 3)
+            Pivot p4 = array.get(piv, s0 + 4)
+            int dd = p1.kind
+            bool ok = dd * (p2.price - p0.price) > 0 and dd * (p1.price - p2.price) > 0 and dd * (p3.price - p1.price) > 0 and dd * (p3.price - p4.price) > 0 and dd * (p4.price - p2.price) > 0
+            ok := ok and (not strictOverlap or dd * (p4.price - p1.price) > 0) and p4.idx - p0.idx <= maxPatternBars
+            if ok
+                stage := 5
+                start := s0
+                d := dd
+                earlyW1 := math.abs(p1.price - p0.price)
+                earlyW3 := math.abs(p3.price - p2.price)
+                earlyP3 := p3.price
+                length := fifthBasis == "Волна 1" ? earlyW1 : earlyW3
+                base := p4.price
+                invalid := strictOverlap ? p1.price : p2.price
+                endX := p4.idx
+                endY := p4.price
+        if stage == 0 and n >= 3 and (earlyMode == "Авто 3/5" or earlyMode == "Только 3" or earlyMode == "C = A (3 точки)")
+            int s0 = n - 3
+            Pivot p0 = array.get(piv, s0)
+            Pivot p1 = array.get(piv, s0 + 1)
+            Pivot p2 = array.get(piv, s0 + 2)
+            int dd = p1.kind
+            bool ok = dd * (p2.price - p0.price) > 0 and dd * (p1.price - p2.price) > 0 and p2.idx - p0.idx <= maxPatternBars
+            if ok
+                stage := earlyMode == "C = A (3 точки)" ? 6 : 3
+                start := s0
+                d := dd
+                length := math.abs(p1.price - p0.price)
+                base := p2.price
+                invalid := p0.price
+                endX := p2.idx
+                endY := p2.price
+        if stage != 0
+            // Проверяем ВСЕ свечи после последней опоры, включая ещё не подтверждённые.
+            bool validNow = bar_index - endX < expireBars
+            float extremeSince = endY
+            float trendExtreme = endY
+            int elapsed = math.min(bar_index - endX, expireBars)
+            if elapsed > 0
+                for j = 0 to elapsed - 1
+                    extremeSince := d == 1 ? math.min(extremeSince, low[j]) : math.max(extremeSince, high[j])
+                    trendExtreme := d == 1 ? math.max(trendExtreme, high[j]) : math.min(trendExtreme, low[j])
+            validNow := validNow and d * (extremeSince - invalid) > 0
+            if validNow
+                // Ранний эскиз заменяет серый завершённый, но не рабочий сетап.
+                f_clearProjection()
+                color c = d == 1 ? bullColor : bearColor
+                float r1 = stage == 3 ? 1.618 : 0.618
+                float r2 = stage == 3 ? 2.272 : 1.0
+                float r3 = stage == 3 ? 2.618 : 1.618
+                float y1 = base + d * length * r1
+                float y2 = base + d * length * r2
+                float y3 = base + d * length * r3
+                string nm = stage == 6 ? "C?" : str.tostring(stage) + "?"
+                earlyStatus := stage == 6 ? "C=A: условная разметка последних 3 опор" : "Волна " + str.tostring(stage) + "? · БЕЗ сигнала входа"
+                for k = 0 to (stage == 5 ? 4 : 2)
+                    Pivot p = array.get(piv, start + k)
+                    string name = stage == 6 ? (k == 0 ? "0?" : k == 1 ? "A?" : "B?") : str.tostring(k) + "?"
+                    f_projLabel(p.idx, p.price, name, c)
+                    if k > 0
+                        Pivot prev = array.get(piv, start + k - 1)
+                        f_projLine(prev.idx, prev.price, p.idx, p.price, color.new(c, 25), false, 2)
+                bool ok1 = stage != 5 or (earlyW3 >= math.min(earlyW1, length * r1) and (allowTruncation or d * (y1 - earlyP3) > 0))
+                bool ok2 = stage != 5 or (earlyW3 >= math.min(earlyW1, length * r2) and (allowTruncation or d * (y2 - earlyP3) > 0))
+                bool ok3 = stage != 5 or (earlyW3 >= math.min(earlyW1, length * r3) and (allowTruncation or d * (y3 - earlyP3) > 0))
+                bool reached1 = d * (trendExtreme - y1) >= 0
+                bool reached2 = d * (trendExtreme - y2) >= 0
+                bool reached3 = d * (trendExtreme - y3) >= 0
+                float preferred = stage == 3 ? (ok1 and not reached1 ? y1 : na) : (ok2 and not reached2 ? y2 : na)
+                float mainTarget = not na(preferred) ? preferred : ok1 and not reached1 ? y1 : ok2 and not reached2 ? y2 : ok3 and not reached3 ? y3 : na
+                string basisName = stage == 5 ? " от " + fifthBasis : ""
+                if not na(mainTarget)
+                    f_projLine(endX, endY, futureX, mainTarget, c, true, 2)
+                else
+                    earlyStatus := "Все допустимые ранние цели достигнуты / недопустимы"
+                if ok1
+                    f_projLevel(futureX, y1, nm + " × " + str.tostring(r1, "#.###") + basisName + (reached1 ? " ✓" : ""), c)
+                if ok2
+                    f_projLevel(futureX, y2, (stage == 6 ? "C = A · равенство" : nm + " × " + str.tostring(r2, "#.###") + basisName) + (reached2 ? " ✓" : ""), c)
+                if ok3
+                    f_projLevel(futureX, y3, nm + " × " + str.tostring(r3, "#.###") + basisName + (reached3 ? " ✓" : ""), c)
+                f_projLevel(futureX, invalid, "Отмена гипотезы (НЕ торговый SL)", color.red)
+                if showFutureZones and ok3 and (stage == 3 ? ok1 : ok2)
+                    f_projBox(futureX, stage == 3 ? y1 : y2, y3, c)
+            else
+                earlyStatus := "Ранний эскиз отменён ценой / устарел"
+
+var table panel = table.new(position.top_right, 2, 15, bgcolor = color.new(color.black, 15), frame_color = color.gray, frame_width = 1)
+if barstate.islast and showPanel
+    color tc = color.white
+    table.cell(panel, 0, 0, "СЕТАПЫ · ПРОЕКЦИИ v2", text_color = color.aqua, text_size = size.small)
+    table.cell(panel, 1, 0, "Кандидаты, не прогноз", text_color = color.silver, text_size = size.small)
+    table.cell(panel, 0, 1, "Состояние", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 1, status, text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 2, "Почему / что ждём", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 2, reason, text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 3, "Подтверждение pivot", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 3, "+" + str.tostring(rightBars) + " свечей · сигнал только сейчас", text_color = color.yellow, text_size = size.small)
+    table.cell(panel, 0, 4, "Старший ТФ " + htf, text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 4, not useHTF ? "Фильтр выключен" : htfBias == 1 ? "HH + HL" : htfBias == -1 ? "LH + LL" : "Нейтрально / мало данных", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 5, "Вход / стоп", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 5, active ? f_price(entry) + " / " + f_price(sl) : armed ? "Ждём / " + f_price(scenarioSL) : "—", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 6, "TP1 / TP2 / TP3", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 6, active or armed ? f_price(levelT1) + " / " + f_price(levelT2) + " / " + f_price(levelT3) : "—", text_color = color.aqua, text_size = size.small)
+    table.cell(panel, 0, 7, "Модель целей", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 7, (active ? tradeSetup : setup) == 2 ? "Хай/лоу импульса; проекции 1 / 1.618" : "Откат 0.382 / 0.500 / 0.618", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 8, "Сопровождение", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 8, active ? (hit1 ? "TP1 ✓ " : "TP1 … ") + (hit2 ? "TP2 ✓" : "TP2 …") : "Одна идея одновременно", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 9, "Количество (оценка)", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 9, showRiskSize and active ? str.tostring(shownQty, "#.########") + " ед. · НЕ лоты · " + syminfo.currency : "Выключено / нет активной идеи", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 10, "Риск / текущий SL", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 10, "Попыток сегодня: " + str.tostring(dayEntries) + "; выделено риска " + str.tostring(dayRiskUsed, "#.##") + "%" + (dailyLimit ? " / " + str.tostring(dayRiskBudget, "#.##") + "%" : " · лимит выкл."), text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 11, "Ограничение", text_color = color.yellow, text_size = size.small)
+    table.cell(panel, 1, 11, "Пунктир — гипотеза. Время целей не рассчитано.", text_color = color.yellow, text_size = size.small)
+    table.cell(panel, 0, 12, "Ранняя структура", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 12, earlyStatus, text_color = color.silver, text_size = size.small)
+    table.cell(panel, 0, 13, "Справа на графике", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 13, active or armed ? "Путь + SL/TP + зона 38.2–50 / равенство" : "Предварительный эскиз без входа", text_color = tc, text_size = size.small)
+    table.cell(panel, 0, 14, "Источник / режим", text_color = tc, text_size = size.small)
+    table.cell(panel, 1, 14, "3 видео; закрытие свечи — фильтр кода", text_color = color.silver, text_size = size.small)
+if barstate.islast and not showPanel
+    table.clear(panel, 0, 0, 1, 14)
+
+alertcondition(signalLong, "01 · LONG", "LONG: {{ticker}} · {{interval}} · закрытие {{close}}. Проверьте SL/цели на графике.")
+alertcondition(signalShort, "02 · SHORT", "SHORT: {{ticker}} · {{interval}} · закрытие {{close}}. Проверьте SL/цели на графике.")
+alertcondition(newSetup, "03 · Новый кандидат", "Новый кандидат: {{ticker}} · {{interval}}. Это ещё НЕ сигнал входа.")
+alertcondition(tp1Event, "04 · TP1", "TP1-уровень достигнут: {{ticker}} · {{interval}}")
+alertcondition(tp2Event, "05 · TP2", "TP2-уровень достигнут: {{ticker}} · {{interval}}")
+alertcondition(tp3Event, "06 · TP3", "TP3-уровень достигнут: {{ticker}} · {{interval}}")
+alertcondition(stopEvent, "07 · SL / неоднозначная свеча", "SL-уровень достигнут: {{ticker}} · {{interval}}. Проверьте, не было ли SL и TP на одной свече.")
+alertcondition(cancelEvent, "08 · Отмена / истечение срока", "Сценарий или идея сняты: {{ticker}} · {{interval}}")
+
+f_jsonNumber(float v) =>
+    na(v) ? "null" : str.tostring(v, format.mintick)
+
+if barstate.isconfirmed and dynamicAlerts and str.length(event) > 0
+    bool candidateEvent = event == "NEW_SETUP" or event == "SETUP_INVALIDATED" or event == "SETUP_EXPIRED"
+    int payloadDir = candidateEvent ? direction : tradeDir
+    int payloadSetup = candidateEvent ? setup : tradeSetup
+    string flags = '{"new_setup":' + (newSetup ? "true" : "false") + ',"entry_long":' + (signalLong ? "true" : "false") + ',"entry_short":' + (signalShort ? "true" : "false") + ',"tp1":' + (tp1Event ? "true" : "false") + ',"tp2":' + (tp2Event ? "true" : "false") + ',"tp3":' + (tp3Event ? "true" : "false") + ',"stop":' + (stopEvent ? "true" : "false") + ',"cancel_or_timeout":' + (cancelEvent ? "true" : "false") + '}'
+    string payload = '{"kind":"indicator_event","version":"2.0","event":"' + event + '","ticker":"' + syminfo.tickerid + '","timeframe":"' + timeframe.period + '","bar_close_time":' + (na(time_close) ? "null" : str.tostring(time_close)) + ',"side":"' + (payloadDir == 1 ? "LONG" : "SHORT") + '","setup":' + str.tostring(payloadSetup) + ',"entry":' + f_jsonNumber(candidateEvent ? na : entry) + ',"sl":' + f_jsonNumber(candidateEvent ? scenarioSL : sl) + ',"initial_sl":' + f_jsonNumber(candidateEvent ? scenarioSL : originalSL) + ',"tp1":' + f_jsonNumber(candidateEvent ? scenarioT1 : t1) + ',"tp2":' + f_jsonNumber(candidateEvent ? scenarioT2 : t2) + ',"tp3":' + f_jsonNumber(candidateEvent ? scenarioT3 : t3) + ',"tp1_reached":' + (not candidateEvent and hit1 ? "true" : "false") + ',"tp2_reached":' + (not candidateEvent and hit2 ? "true" : "false") + ',"ambiguous":' + (ambiguousEvent ? "true" : "false") + ',"flags":' + flags + '}'
+    alert(payload, alert.freq_once_per_bar_close)

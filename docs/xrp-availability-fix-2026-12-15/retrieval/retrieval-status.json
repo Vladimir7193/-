@@ -1,0 +1,87 @@
+{
+  "scope": "Fresh same-window public Bybit retrieval only; no replay",
+  "expectedBaseSha256": "a40acc13eeda0290aed199196e309dbdec50699d01bf6e99928d799db38340d8",
+  "normalizationOriginalUnknown": true,
+  "proxyUsed": true,
+  "requests": [
+    {
+      "name": "base-1",
+      "parameters": {
+        "category": "linear",
+        "symbol": "XRPUSDT",
+        "interval": 120,
+        "limit": 1000,
+        "end": 1797249600000
+      },
+      "httpStatus": 200,
+      "retCode": 0,
+      "barCount": 1000,
+      "sha256": "d3cca2d8ce26f80f164997f927f7cb5e9cb8f4917b401089a2952a921c973fe5"
+    },
+    {
+      "name": "base-2",
+      "parameters": {
+        "category": "linear",
+        "symbol": "XRPUSDT",
+        "interval": 120,
+        "limit": 1000,
+        "end": 1790049600000
+      },
+      "httpStatus": 200,
+      "retCode": 0,
+      "barCount": 1000,
+      "sha256": "f38c7c214cde552f2f9a480c998d64e83e484b41241f807b03497df13c4da7bf"
+    },
+    {
+      "name": "base-3",
+      "parameters": {
+        "category": "linear",
+        "symbol": "XRPUSDT",
+        "interval": 120,
+        "limit": 500,
+        "end": 1782849600000
+      },
+      "httpStatus": 200,
+      "retCode": 0,
+      "barCount": 500,
+      "sha256": "6d9d97d3814162f510917a036b70b5f4f5f6bb8d0f6acf73456b8d381f65de05"
+    },
+    {
+      "name": "daily",
+      "parameters": {
+        "category": "linear",
+        "symbol": "XRPUSDT",
+        "interval": "D",
+        "limit": 200,
+        "end": 1797120000000
+      },
+      "httpStatus": 200,
+      "retCode": 0,
+      "barCount": 200,
+      "sha256": "d5a67b6d70dd9e5dfd09e45c2cf3219b8da335825f7ae1b135e2041e41c93cae"
+    }
+  ],
+  "base": {
+    "count": 2500,
+    "firstOpen": 1779256800000,
+    "lastOpen": 1797249600000,
+    "duplicates": 0,
+    "gapCount": 0,
+    "aligned": true,
+    "ohlcValid": true,
+    "expectedBoundsAndCount": true,
+    "sha256": "fb47e7a360e27896c97c3e60184a4cf81a490407e70ad6ba274632c6c1984bbf"
+  },
+  "daily": {
+    "count": 200,
+    "firstOpen": 1779926400000,
+    "lastOpen": 1797120000000,
+    "duplicates": 0,
+    "gapCount": 0,
+    "aligned": true,
+    "ohlcValid": true,
+    "expectedBoundsAndCount": true,
+    "sha256": "f5545e5f32815838d08136261c929b61f5699b30165b5e901c599ecf8c9e0f9f"
+  },
+  "exactBaseHashMatched": false
+}

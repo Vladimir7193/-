@@ -1,0 +1,112 @@
+--- a/research-structure.mjs
++++ b/research-structure.mjs
+@@ -1,5 +1,11 @@
+ import {observeCandles,pivotAt,fibLevels,atrSeries} from './engine.mjs';
+ import {PROFILE,timeframeMs,finitePositive,clone} from './research-profile.mjs';
++
++/** Exchange epoch-ms model availability; closeAt is the bar boundary, not last trade/ms.
++ * No local clock or actual receive timestamp is inferred here. */
++export function preTouchEligible(closeAt,p2OpenAt){
++ return Number.isFinite(closeAt)&&Number.isFinite(p2OpenAt)&&closeAt+PROFILE.safetyMs<=p2OpenAt;
++}
+ 
+ /** Prefix-only context. Input bars are closed historical observations, NOT quotes. */
+ export function freezeContext(bars,raw,{timeframe,tick,firstAvailableAt}){
+@@ -14,7 +20,9 @@
+  if(!bars[i2+PROFILE.rightBars])return reject('NO_DATA_CONFIRMATION');
+  const t0=bars[i2+PROFILE.rightBars].time+tf;
+  if(t0>firstAvailableAt)return reject('UNCONFIRMED_PIVOT');
+- const before=bars.filter(b=>b.time+tf<=bars[i2].time);
++ // Same prefix for warmup, Fib confirmations and ATR seed/updates.
++ // p2.time is its candle OPEN, not an intrabar touch timestamp.
++ const before=bars.filter(b=>preTouchEligible(b.time+tf,bars[i2].time));
+  if(before.length<PROFILE.warmupBars)return {...reject('NO_DATA_WARMUP'),t0};
+  let ph=null,pl=null;
+  for(let i=0;i<before.length;i++){
+@@ -33,7 +41,9 @@
+  const distances=levels.filter(l=>l.ratio!==near.ratio).map(l=>Math.abs(l.price-near.price)).filter(d=>d>0);
+  const D=Math.min(...distances),w=Math.min(PROFILE.zoneAtr*A,PROFILE.zoneSpacing*D);
+  if(!finitePositive(D)||!finitePositive(w))return {...reject('DEGENERATE_FIB'),t0};
+- const frozen={...base,t0,p0:clone(bars[i0]),p1:clone(bars[i1]),p2:clone(bars[i2]),p2CloseAt:bars[i2].time+tf,anchors:clone(raw.anchors),pivotPrice:raw.pivotPrice,A,L:near.price,ratio:near.ratio,D,w,levels:clone(levels),fibAnchors:{high:clone(ph),low:clone(pl),highAvailableAt:before[ph.idx+PROFILE.fibPivotLen].time+tf,lowAvailableAt:before[pl.idx+PROFILE.fibPivotLen].time+tf},atrThrough:before.at(-1).time+tf,preTouchCutoff:bars[i2].time};
++ const highConfirmationCloseAt=before[ph.idx+PROFILE.fibPivotLen].time+tf;
++ const lowConfirmationCloseAt=before[pl.idx+PROFILE.fibPivotLen].time+tf;
++ const frozen={...base,t0,p0:clone(bars[i0]),p1:clone(bars[i1]),p2:clone(bars[i2]),p2CloseAt:bars[i2].time+tf,anchors:clone(raw.anchors),pivotPrice:raw.pivotPrice,A,L:near.price,ratio:near.ratio,D,w,levels:clone(levels),fibAnchors:{high:clone(ph),low:clone(pl),highConfirmationCloseAt,lowConfirmationCloseAt,highAvailableAt:highConfirmationCloseAt+PROFILE.safetyMs,lowAvailableAt:lowConfirmationCloseAt+PROFILE.safetyMs},availabilityRule:'closeAt+safetyMs<=p2OpenAt',safetyMs:PROFILE.safetyMs,eligibleBarCount:before.length,atrAvailableAt:before.at(-1).time+tf+PROFILE.safetyMs,atrThrough:before.at(-1).time+tf,preTouchCutoff:bars[i2].time};
+  return {...frozen,ok:Math.abs(raw.pivotPrice-near.price)<=w,reason:Math.abs(raw.pivotPrice-near.price)<=w?'ZONE_OK':'OUTSIDE_PRETOUCH_ZONE'};
+ }
+ 
+--- a/research-structure.test.mjs
++++ b/research-structure.test.mjs
+@@ -13,9 +13,9 @@
+  return {bars,raw,i2};
+ }
+ const freeze=f=>freezeContext(f.bars,f.raw,{timeframe:'15',tick:.01,firstAvailableAt:(f.i2+4)*tf});
+-test('frozen Fib/ATR uses exactly pre-p2 prefix and known 10th-right availability',()=>{
++test('frozen Fib/ATR uses safety-eligible pre-p2 prefix and known 10th-right availability',()=>{
+  const f=suppliedRawFixture(),c=freeze(f);assert.ok(c.ok,JSON.stringify(c));
+- assert.equal(c.atrThrough,f.i2*tf);assert.equal(c.A,atrSeries(f.bars.slice(0,f.i2),14).at(-1));
++ assert.equal(c.atrThrough,(f.i2-1)*tf);assert.equal(c.A,atrSeries(f.bars.slice(0,f.i2-1),14).at(-1));
+  assert.ok(c.fibAnchors.highAvailableAt<=c.preTouchCutoff);assert.ok(c.fibAnchors.lowAvailableAt<=c.preTouchCutoff);
+  assert.ok(c.ratio>0&&c.ratio<1);assert.equal(c.w,Math.min(.2*c.A,.25*c.D));
+  assert.equal(c.t0,(f.i2+4)*tf);
+@@ -27,8 +27,8 @@
+  f.bars[0].close=999;f.raw.anchors[0].price=999;assert.notEqual(c.anchors[0].price,999);
+ });
+ test('warmup exact 199 rejects, 200 accepted for context construction',()=>{
+- const a=freeze(suppliedRawFixture(199));assert.equal(a.reason,'NO_DATA_WARMUP');
+- const b=freeze(suppliedRawFixture(200));assert.notEqual(b.reason,'NO_DATA_WARMUP');
++ const a=freeze(suppliedRawFixture(200));assert.equal(a.reason,'NO_DATA_WARMUP');
++ const b=freeze(suppliedRawFixture(201));assert.notEqual(b.reason,'NO_DATA_WARMUP');
+ });
+ test('unconfirmed stage3 and stage5 never produce eligible context',()=>{
+  const f=suppliedRawFixture();assert.equal(freezeContext(f.bars,f.raw,{timeframe:'15',tick:.01,firstAvailableAt:(f.i2+3)*tf}).reason,'UNCONFIRMED_PIVOT');
+--- /dev/null
++++ b/research-availability.test.mjs
+@@ -0,0 +1,48 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {freezeContext,preTouchEligible} from './research-structure.mjs';
++import {atrSeries,pivotAt,fibLevels} from './engine.mjs';
++import {PROFILE} from './research-profile.mjs';
++
++test('exchange close boundary: 0/-2499 excluded, -2500/-2501 included; no local clock input',()=>{
++ const p2=1800000000000;
++ for(const [delta,want] of [[0,false],[-1,false],[-2499,false],[-2500,true],[-2501,true]])assert.equal(preTouchEligible(p2+delta,p2),want,`${delta}`);
++ for(const n of [NaN,Infinity,-Infinity,undefined])assert.equal(preTouchEligible(n,p2),false);
++ // An adapter must normalize provider last-ms close to open+TF first.
++ // Neither the nominal boundary nor boundary-1 is eligible at p2.open.
++ assert.equal(preTouchEligible(p2-1,p2),false);
++});
++function fixture(timeframe,side,{n=240,missingPair=false}={}){
++ const tf=Number(timeframe)*60000;
++ const bars=Array.from({length:n+4},(_,i)=>({time:i*tf,open:100,close:100,high:101,low:99}));
++ if(!missingPair){bars[100].high=180;bars[130].low=50;}
++ // Confirmation of both these new extrema requires the bar closing at p2.open.
++ // Run them separately (same candle cannot be both non-overridden pivots).
++ const isLong=side==='LONG';bars[n-11][isLong?'low':'high']=isLong?30:200;
++ bars[n-1]={...bars[n-1],high:120,low:80,close:110};
++ const raw={stage:3,side,structureId:`unit-${side}-${timeframe}`,pivotTime:n*tf,pivotPrice:150,anchors:[{time:100*tf,price:180,kind:isLong?-1:1},{time:130*tf,price:50,kind:isLong?1:-1},{time:n*tf,price:150,kind:isLong?-1:1}]};
++ return {bars,raw,n,tf,timeframe};
++}
++const freeze=f=>freezeContext(f.bars,f.raw,{timeframe:f.timeframe,tick:1e-8,firstAvailableAt:(f.n+4)*f.tf});
++for(const timeframe of PROFILE.timeframes)for(const side of ['LONG','SHORT']){
++ test(`${timeframe} ${side}: shared eligible prefix excludes boundary ATR and unconfirmed Fib, falls back`,()=>{
++  const f=fixture(timeframe,side),c=freeze(f),prefix=f.bars.slice(0,f.n-1);
++  assert.equal(c.eligibleBarCount,f.n-1);assert.equal(c.atrThrough,(f.n-1)*f.tf);assert.equal(c.A,atrSeries(prefix,14).at(-1));
++  assert.notEqual(c.A,atrSeries(f.bars.slice(0,f.n),14).at(-1));
++  let ph=null,pl=null;for(let i=0;i<prefix.length;i++){ph=pivotAt(prefix,i,10,10,1)||ph;pl=pivotAt(prefix,i,10,10,-1)||pl;}
++  assert.deepEqual(c.levels,fibLevels(ph,pl));assert.equal(c.fibAnchors.high.time,100*f.tf);assert.equal(c.fibAnchors.low.time,130*f.tf);
++  for(const k of ['high','low']){assert.equal(c.fibAnchors[k+'AvailableAt'],c.fibAnchors[k+'ConfirmationCloseAt']+2500);assert.ok(c.fibAnchors[k+'AvailableAt']<=c.preTouchCutoff);}
++  assert.ok(c.atrAvailableAt<=c.preTouchCutoff);assert.equal(c.safetyMs,2500);
++  // Alter every unsafe bar, including boundary-closing bar, p2 and future.
++  // Frozen A/levels/zone/availability must not change; p2 OHLC metadata may.
++  const changed=structuredClone(f);for(let i=f.n-1;i<changed.bars.length;i++)changed.bars[i]={...changed.bars[i],high:1e8,low:.001,close:1000,open:1000};
++  const d=freeze(changed);for(const k of ['A','L','ratio','D','w','levels','fibAnchors','atrThrough','atrAvailableAt','reason'])assert.deepEqual(d[k],c[k],k);
++ });
++ test(`${timeframe} ${side}: no older eligible Fib pair cannot borrow boundary confirmation`,()=>{
++  const f=fixture(timeframe,side,{missingPair:true});assert.equal(freeze(f).reason,'NO_PRETOUCH_FIB');
++ });
++ test(`${timeframe} ${side}: warmup counts eligible 199/200, not closed-at-p2 bars`,()=>{
++  const a=fixture(timeframe,side,{n:200});assert.equal(freeze(a).reason,'NO_DATA_WARMUP');
++  const b=fixture(timeframe,side,{n:201});assert.notEqual(freeze(b).reason,'NO_DATA_WARMUP');
++ });
++}

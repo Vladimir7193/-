@@ -1,0 +1,63 @@
+{
+  "kind": "NEW_EXPORT_VALIDATION_NOT_ORIGINAL",
+  "checks": {
+    "base": {
+      "sha256": "fb47e7a360e27896c97c3e60184a4cf81a490407e70ad6ba274632c6c1984bbf",
+      "count": 2500,
+      "firstOpen": "2026-05-20T06:00:00+00:00",
+      "lastOpen": "2026-12-14T12:00:00+00:00",
+      "lastNominalClose": "2026-12-14T14:00:00+00:00",
+      "alignedContiguous": true,
+      "ohlcvValid": true,
+      "rawNormalizationMatches": true
+    },
+    "daily": {
+      "sha256": "f5545e5f32815838d08136261c929b61f5699b30165b5e901c599ecf8c9e0f9f",
+      "count": 200,
+      "firstOpen": "2026-05-28T00:00:00+00:00",
+      "lastOpen": "2026-12-13T00:00:00+00:00",
+      "lastNominalClose": "2026-12-14T00:00:00+00:00",
+      "alignedContiguous": true,
+      "ohlcvValid": true,
+      "rawNormalizationMatches": true
+    }
+  },
+  "raw": {
+    "base-1": {
+      "sha256": "d3cca2d8ce26f80f164997f927f7cb5e9cb8f4917b401089a2952a921c973fe5",
+      "count": 1000,
+      "retCode": 0,
+      "symbol": "XRPUSDT",
+      "category": "linear"
+    },
+    "base-2": {
+      "sha256": "f38c7c214cde552f2f9a480c998d64e83e484b41241f807b03497df13c4da7bf",
+      "count": 1000,
+      "retCode": 0,
+      "symbol": "XRPUSDT",
+      "category": "linear"
+    },
+    "base-3": {
+      "sha256": "6d9d97d3814162f510917a036b70b5f4f5f6bb8d0f6acf73456b8d381f65de05",
+      "count": 500,
+      "retCode": 0,
+      "symbol": "XRPUSDT",
+      "category": "linear"
+    },
+    "daily": {
+      "sha256": "d5a67b6d70dd9e5dfd09e45c2cf3219b8da335825f7ae1b135e2041e41c93cae",
+      "count": 200,
+      "retCode": 0,
+      "symbol": "XRPUSDT",
+      "category": "linear"
+    }
+  },
+  "originalBaseSha256": "a40acc13eeda0290aed199196e309dbdec50699d01bf6e99928d799db38340d8",
+  "matchesOriginal": false,
+  "suitability": {
+    "narrowPairedFibAtrZoneRerun": true,
+    "fullHistoricalFeedOrQuoteReplay": false,
+    "daily": "200 contiguous D1 bars; last close 2026-12-14 00:00 UTC, before p2; not needed by freezeContext",
+    "missing": "Original byte-identical export/normalizer; actual receipt times; installed config; historical executable quotes/tick/clock evidence"
+  }
+}
