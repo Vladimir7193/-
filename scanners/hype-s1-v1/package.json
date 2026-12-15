@@ -1,0 +1,1 @@
+{"name":"hype-s1-local-scanner","version":"1.0.0-rc.1","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node server.mjs","test":"node --test test/*.test.mjs"},"dependencies":{"https-proxy-agent":"^7.0.6","socks-proxy-agent":"^8.0.5"}}

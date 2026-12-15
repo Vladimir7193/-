@@ -1,0 +1,29 @@
+
+> hype-s1-local-scanner@1.0.0-rc.1 test
+> node --test test/*.test.mjs
+
+✔ normalization rejects invalid price and cross symbol (2.700235ms)
+✔ trade duplicate conflicts reject transaction (0.215207ms)
+✔ real trade aggregation; leading incomplete discarded and OHLC exact (1.2091ms)
+✔ overlap absent is explicit gap; no synthetic OHLC (0.319373ms)
+✔ idempotent repeated snapshot (0.24774ms)
+✔ UTC7m requires all 28 real15s buckets (0.179298ms)
+✔ CCI20 flat series and unknown divergence (0.349336ms)
+✔ S1 LONG and SHORT causal confirmation mirror (2.035326ms)
+✔ future mutation does not change issued prefix (1.710286ms)
+✔ automatic preliminary candidate without manual import (0.475531ms)
+✔ gap preserves emitted history and resets computation (0.145106ms)
+✔ WAL restart hash integrity and exclusive lock (2.469372ms)
+✔ torn tail fails closed; original bytes untouched (1.443501ms)
+✔ scanner restart reproduces outputs and dedup boundary (2.269878ms)
+✔ config hard boundaries (0.169603ms)
+✔ loopback ephemeral port, Host/Origin protection and ready static UI (36.909315ms)
+✔ archive import is separate reconstructed history and restart-safe output (18.577489ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 165.815216
